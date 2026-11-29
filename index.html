@@ -682,7 +682,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp } from "./lib.js?v=9";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=10";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
@@ -750,6 +750,14 @@ let unsub = [];
 // Un segundo toque mientras la ventana de Google sigue abierta cancela la primera (auth/cancelled-popup-request): se ignora.
 let logging = false;
 const ENV = envClass(navigator.userAgent, navigator.platform, navigator.maxTouchPoints, !!navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+// Brave en iPhone puede cortar la vuelta de la ventana de Google: se dice qué hacer antes de tocar el botón
+function braveFound(){
+  ENV.brave = true; ENV.label = ENV.label.replace(/ · safari$/, " · brave");
+  if (!ENV.ios || ENV.app || $("gate-brave")) return;
+  const p = document.createElement("p"); p.id = "gate-brave"; p.textContent = BRAVE_TIP; $("login").after(p);
+}
+if (ENV.brave) braveFound();
+else navigator.brave?.isBrave?.().then(y => { if (y) braveFound(); }).catch(() => {});
 // En iPhone la ventana de Google a veces no responde nunca (app en la pantalla de inicio, navegador dentro de otra app):
 // la promesa no termina y el botón quedaba deshabilitado para siempre. Un perro guardián lo libera y explica qué hacer.
 let loginTry = 0, loginDog = 0, loginBack = 0;

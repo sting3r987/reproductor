@@ -234,3 +234,10 @@ test("loginHelp da pasos de iPhone, el código y el entorno", () => {
   const and = L.loginHelp("auth/popup-blocked", {ios: false, standalone: false, label: "Android · chrome"});
   assert.match(and, /bloqueó la ventana/); assert.doesNotMatch(and, /Safari/);
 });
+
+test("en iPhone con Brave (o que se ve como Safari) la ayuda empieza por los escudos", () => {
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  for (const extra of ["", " Brave"]) assert.ok(L.loginHelp("sin respuesta", L.envClass(ua + extra, "iPhone", 5, false)).includes("1. " + L.BRAVE_TIP), extra);
+  assert.equal(L.envClass(ua + " Brave", "iPhone", 5, false).brave, true);
+  assert.ok(!L.loginHelp("sin respuesta", L.envClass("Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36", "Linux armv8l", 5, false)).includes(L.BRAVE_TIP));
+});

@@ -122,7 +122,7 @@ Si YouTube pausa justo al cambiar de app, el reproductor insiste unos 30 s; si n
 
 ## Entrar desde iPhone
 
-Se entra mejor desde Safari. Si el enlace se abre dentro de otra app, la pantalla de entrada ofrece **Copiar enlace**. Si la ventana de Google no responde, el botón se libera solo y muestra los pasos, con un código y el entorno para mandar captura. (No se usa `signInWithRedirect`: la página está en github.io y Safari bloquea ese flujo entre dominios.)
+Se entra mejor desde Safari. En Brave la página avisa: apagar los escudos para el sitio o abrir en Safari (la app está en github.io y el acceso de Google vive en firebaseapp.com; un navegador que separa esos dos puede dejar la ventana sin respuesta). Si el enlace se abre dentro de otra app, la pantalla de entrada ofrece **Copiar enlace**. Si la ventana de Google no responde, el botón se libera solo y muestra los pasos, con un código y el entorno para mandar captura. (No se usa `signInWithRedirect`: la página está en github.io y Safari bloquea ese flujo entre dominios.)
 
 ## Opciones en la dirección
 

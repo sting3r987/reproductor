@@ -199,7 +199,9 @@ select{border:1px solid var(--line);background:var(--surface);color:var(--ink);b
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar:hover,.avatar[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
 /* El menú vive en <body> (el desenfoque de la cabecera rompería position:fixed) y el JS lo coloca bajo el botón */
-.tm{position:fixed;z-index:21;width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;animation:pop .15s ease-out}
+.tm{position:fixed;z-index:21;width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;animation:pop .15s ease-out;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain}
+.tm[hidden]{display:none}
+.tm>*{flex-shrink:0} /* con altura máxima no se aplastan: el panel se desplaza */
 @keyframes pop{from{opacity:0;transform:translateY(-6px)}}
 .tm-h{margin:4px 0 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .tm-user{display:flex;flex-direction:column;gap:1px;padding-bottom:10px;border-bottom:1px solid var(--line);min-width:0}
@@ -486,7 +488,8 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
   .who{order:0;margin-left:0}
   .avatar{width:34px;height:34px}
   /* El menú Tema se abre como panel al pie de la pantalla (anclado al botón se salía por un lado) */
-  .tm{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);animation:up .2s ease-out}
+  .tm{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);animation:up .2s ease-out;
+    max-height:calc(100vh - 100px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
   .search{order:2;flex:1 1 100%;min-width:0;padding-left:12px}
   .search input{padding:8px 0;font-size:14px}
   select{order:3;flex:1 1 40%;min-width:0;font-size:13px;padding:7px 10px;text-overflow:ellipsis} /* los dos selectores comparten fila */
@@ -705,8 +708,11 @@ function themeMenu(open){
   const m = $("tmenu"); m.hidden = !open; $("theme").setAttribute("aria-expanded", open);
   if (!open) return;
   paintBk();
+  m.scrollTop = 0; // siempre se abre desde arriba: apariencia y color a la vista
   const r = $("theme").getBoundingClientRect(), mob = matchMedia("(max-width:640px)").matches;
-  m.style.top = mob ? "" : (r.bottom + 8) + "px"; m.style.right = mob ? "" : (document.documentElement.clientWidth - r.right) + "px"; // en celular el CSS lo pone al pie
+  const top = Math.max(12, Math.min(r.bottom + 8, innerHeight - 380)); // en computadora: que quepa bajo el botón o suba
+  m.style.maxHeight = mob ? "" : (innerHeight - top - 12) + "px";
+  m.style.top = mob ? "" : top + "px"; m.style.right = mob ? "" : (document.documentElement.clientWidth - r.right) + "px"; // en celular el CSS lo pone al pie
 }
 sysDark.addEventListener("change", applyTheme);
 $("theme").onclick = () => themeMenu($("tmenu").hidden);

@@ -47,6 +47,10 @@
 :root[data-color="selva"]{--accent:#2C8A4F;--accent-2:#93B33A;--accent-bg:#DDF1E3;--accent-glow:rgba(44,138,79,.20);--glow-2:rgba(147,179,58,.16)}
 :root[data-color="uva"]{--accent:#7B3FD1;--accent-2:#D24BA6;--accent-bg:#ECE2FA;--accent-glow:rgba(123,63,209,.20);--glow-2:rgba(210,75,166,.14)}
 :root[data-color="dorado"]{--accent:#B8731A;--accent-2:#D9472F;--accent-bg:#F8EACF;--accent-glow:rgba(184,115,26,.22);--glow-2:rgba(217,71,47,.14)}
+:root[data-color="marino"]{--accent:#1F4E7A;--accent-2:#4A6B85;--accent-bg:#DDE6EF;--accent-glow:rgba(31,78,122,.20);--glow-2:rgba(74,107,133,.14)}
+:root[data-color="grafito"]{--accent:#B34E0C;--accent-2:#454D59;--accent-bg:#E7E8EB;--accent-glow:rgba(69,77,89,.20);--glow-2:rgba(179,78,12,.14)}
+:root[data-theme="dark"][data-color="marino"]{--accent:#8DB6E0;--accent-2:#B4C4D2;--accent-ink:#0A1B2D;--accent-bg:#1C2C40;--accent-glow:rgba(141,182,224,.24);--glow-2:rgba(180,196,210,.12)}
+:root[data-theme="dark"][data-color="grafito"]{--accent:#FF9445;--accent-2:#B7BEC8;--accent-ink:#241103;--accent-bg:#2C313A;--accent-glow:rgba(255,148,69,.22);--glow-2:rgba(183,190,200,.12)}
 :root[data-theme="dark"][data-color="oceano"]{--accent:#4FC6EE;--accent-2:#5CE3CF;--accent-ink:#06212B;--accent-bg:#163340;--accent-glow:rgba(79,198,238,.26);--glow-2:rgba(92,227,207,.14)}
 :root[data-theme="dark"][data-color="selva"]{--accent:#5DD584;--accent-2:#C6E35E;--accent-ink:#07220F;--accent-bg:#173723;--accent-glow:rgba(93,213,132,.26);--glow-2:rgba(198,227,94,.14)}
 :root[data-theme="dark"][data-color="uva"]{--accent:#B690FF;--accent-2:#FF7ED0;--accent-ink:#1B0B33;--accent-bg:#2E1E4A;--accent-glow:rgba(182,144,255,.26);--glow-2:rgba(255,126,208,.14)}
@@ -214,10 +218,10 @@ select{border:1px solid var(--line);background:var(--surface);color:var(--ink);b
 .tm-seg button svg{width:16px;height:16px;fill:currentColor;flex:none}
 .tm-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
 /* Color: cinco círculos, el elegido con anillo y marca */
-.tm-dots{display:flex;gap:12px;padding:3px 4px 2px}
+.tm-dots{display:flex;flex-wrap:wrap;gap:12px 9px;padding:3px 4px 2px}
 .tm-dots button{position:relative;width:30px;height:30px;border-radius:50%;border:0;padding:0;background:var(--sw);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .15s,box-shadow .15s}
 .tm-dots button:hover{transform:scale(1.08)}
-.tm-dots button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--sw)}
+.tm-dots button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ring,var(--sw))}
 .tm-dots button[aria-pressed="true"]::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translate(-50%,-70%) rotate(-45deg)}
 .tm-h .tm-v{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink-2)}
 .tm-range{width:100%;margin:2px 0 4px;accent-color:var(--accent)}
@@ -617,7 +621,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
         </div>
         <p class="tm-h">Color</p>
         <div class="tm-dots" data-k="color" role="group" aria-label="Color">
-          <button type="button" data-v="rumba" style="--sw:#D43A5C" aria-label="Rumba" title="Rumba"></button><button type="button" data-v="oceano" style="--sw:#1C7FA8" aria-label="Océano" title="Océano"></button><button type="button" data-v="selva" style="--sw:#2C8A4F" aria-label="Selva" title="Selva"></button><button type="button" data-v="uva" style="--sw:#7B3FD1" aria-label="Uva" title="Uva"></button><button type="button" data-v="dorado" style="--sw:#B8731A" aria-label="Dorado" title="Dorado"></button>
+          <button type="button" data-v="rumba" style="--sw:#D43A5C" aria-label="Rumba" title="Rumba"></button><button type="button" data-v="oceano" style="--sw:#1C7FA8" aria-label="Océano" title="Océano"></button><button type="button" data-v="selva" style="--sw:#2C8A4F" aria-label="Selva" title="Selva"></button><button type="button" data-v="uva" style="--sw:#7B3FD1" aria-label="Uva" title="Uva"></button><button type="button" data-v="dorado" style="--sw:#B8731A" aria-label="Dorado" title="Dorado"></button><button type="button" data-v="marino" style="--sw:#1F4E7A" aria-label="Marino" title="Marino"></button><button type="button" data-v="grafito" style="--sw:linear-gradient(135deg,#454D59 55%,#E8701F 55%);--ring:#454D59" aria-label="Grafito" title="Grafito"></button>
         </div>
         <p class="tm-h">Fundido entre canciones <span class="tm-v" id="fade-v"></span></p>
         <input type="range" class="tm-range" id="fade" min="0" max="8" step="0.5" aria-label="Segundos de fundido">

@@ -680,7 +680,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 <script src="config.js?v=2"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=10";
 
@@ -769,6 +769,14 @@ function loginStuck(n){
 $("login").onclick = () => {
   if (logging) return; logging = true; $("login").disabled = true;
   const n = ++loginTry;
+  // En iPhone la ventana de Google puede no abrirse nunca (Brave). Si la app está en la misma dirección que el acceso,
+  // se va a Google en la misma pestaña y se vuelve.
+  if (SELF_AUTH && ENV.ios){
+    $("gate-msg").textContent = "Abriendo Google…";
+    loginDog = setTimeout(() => loginStuck(n), 20000);
+    signInWithRedirect(auth, new GoogleAuthProvider()).catch(e => { loginEnd(); $("gate-msg").textContent = loginHelp(e.code || e.message, ENV); });
+    return;
+  }
   $("gate-msg").textContent = "Se abrió la ventana de Google: elige tu cuenta ahí.";
   loginDog = setTimeout(() => loginStuck(n), 20000);
   signInWithPopup(auth, new GoogleAuthProvider()).then(() => { if (n === loginTry) loginEnd(); }, e => {
@@ -776,6 +784,18 @@ $("login").onclick = () => {
     loginEnd(); $("gate-msg").textContent = loginHelp(e.code || e.message, ENV);
   });
 };
+const SELF_AUTH = location.hostname === CFG.firebase.authDomain;
+if (SELF_AUTH) getRedirectResult(auth).catch(e => { $("gate-msg").textContent = loginHelp(e.code || e.message, ENV); });
+// En iPhone, github.io manda a la dirección del acceso solo si esa copia está publicada y completa (sitio.json).
+// Quien ya entró aquí se queda: lo guardado en Archivos vive en cada dirección.
+async function iosMove(){
+  if (!ENV.ios || ENV.app || !location.hostname.endsWith(".github.io")) return;
+  const home = "https://" + CFG.firebase.authDomain + "/";
+  try {
+    const r = await fetch(home + "sitio.json", {cache: "no-store"});
+    if (r.ok && (await r.json()).listo === true && !auth.currentUser) location.replace(home + location.search + location.hash);
+  } catch {} // sin publicar o sin señal: se sigue aquí
+}
 // Al volver de la ventana de Google sin haber entrado, no se espera a los 20 s completos
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !logging) return;
@@ -801,7 +821,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, u => {
   unsub.forEach(f => f()); unsub = [];
   $("gate").hidden = !!u; $("app").hidden = !u;
-  if (!u){ mis = []; loaded = catLoaded = catServer = plServer = false; bkDone = accessDone = false; heardRef = null; jzStop(true); return; }
+  if (!u){ mis = []; loaded = catLoaded = catServer = plServer = false; bkDone = accessDone = false; heardRef = null; jzStop(true); iosMove(); return; }
   loadYtApi(); // la API de YouTube (~1 MB) se carga recién al entrar
   jzAuth(u); if (!JZ_ID) setTimeout(() => { if (auth.currentUser?.uid === u.uid && !jzGuest) jzClean(u); }, EMU ? 1500 : 15000);
   $("who").textContent = u.email; $("who-name").textContent = u.displayName || "";

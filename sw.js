@@ -3,7 +3,7 @@
    - Archivos de la app: primero la red (así siempre llega la versión nueva) y, si no hay señal, lo guardado.
    - Firebase y fuentes (direcciones con versión, no cambian): primero lo guardado.
    - Todo lo demás (YouTube, SoundCloud, búsquedas) pasa directo, sin guardar. */
-const CACHE = "np-v6";
+const CACHE = "np-v7";
 const FB = "https://www.gstatic.com/firebasejs/12.19.0/";
 const APP = ["./", "index.html", "config.js?v=2", "lib.js?v=10", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"];
 const LIBS = [FB + "firebase-app.js", FB + "firebase-auth.js", FB + "firebase-firestore.js"];
@@ -48,6 +48,7 @@ async function cacheFirst(req){
 self.addEventListener("fetch", e => {
   const req = e.request; if (req.method !== "GET") return;
   const u = new URL(req.url);
+  if (same(u) && (u.pathname.startsWith("/__/") || u.pathname === "/sitio.json")) return; // páginas del acceso de Firebase: nunca se guardan
   if (same(u) && !u.pathname.endsWith("/sw.js")) e.respondWith(networkFirst(req, u));
   else if (pinned(u)) e.respondWith(cacheFirst(req));
 });

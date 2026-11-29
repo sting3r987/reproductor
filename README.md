@@ -122,7 +122,9 @@ Si YouTube pausa justo al cambiar de app, el reproductor insiste unos 30 s; si n
 
 ## Entrar desde iPhone
 
-Se entra mejor desde Safari. En Brave la página avisa: apagar los escudos para el sitio o abrir en Safari (la app está en github.io y el acceso de Google vive en firebaseapp.com; un navegador que separa esos dos puede dejar la ventana sin respuesta). Si el enlace se abre dentro de otra app, la pantalla de entrada ofrece **Copiar enlace**. Si la ventana de Google no responde, el botón se libera solo y muestra los pasos, con un código y el entorno para mandar captura. (No se usa `signInWithRedirect`: la página está en github.io y Safari bloquea ese flujo entre dominios.)
+Se entra mejor desde Safari. En Brave la página avisa: apagar los escudos para el sitio o abrir en Safari (la app está en github.io y el acceso de Google vive en firebaseapp.com; un navegador que separa esos dos puede dejar la ventana sin respuesta). Si el enlace se abre dentro de otra app, la pantalla de entrada ofrece **Copiar enlace**. Si la ventana de Google no responde, el botón se libera solo y muestra los pasos, con un código y el entorno para mandar captura. En github.io no se usa `signInWithRedirect` (el navegador bloquea ese flujo entre dominios).
+
+**Copia en la dirección del acceso** (`https://playlist-4ffa7.firebaseapp.com`): ahí el iPhone entra yendo a Google en la misma pestaña. Publicar: agregar `https://playlist-4ffa7.firebaseapp.com/*` a los sitios web de la clave de YouTube (Google Cloud › Credenciales), `npx firebase login` una vez y `npx firebase deploy --only hosting --project playlist-4ffa7`. github.io manda a un iPhone sin sesión para allá solo si `sitio.json` dice `listo` (lo escribe `scripts/hosting.mjs`). Cada cambio de la app se publica en los dos lados.
 
 ## Opciones en la dirección
 

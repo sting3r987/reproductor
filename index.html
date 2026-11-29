@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Playlists">
 <script>/* Tema guardado (np-theme): se aplica antes del CSS para que no parpadee */
-(function(){try{var t=JSON.parse(localStorage.getItem("np-theme")||"{}"),d=document.documentElement,m=t.mode||"auto";d.dataset.color=t.color||"rumba";d.dataset.theme=m==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m}catch(e){}})();</script>
+(function(){try{var t=JSON.parse(localStorage.getItem("np-theme")||"{}"),d=document.documentElement,m=t.mode||"auto";var c=t.color==="vino"?"negro-rojo":t.color||"rumba";d.dataset.color=c;d.dataset.theme=/^negro-/.test(c)?"dark":m==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -51,16 +51,17 @@
 :root[data-color="grafito"]{--accent:#B34E0C;--accent-2:#454D59;--accent-bg:#E7E8EB;--accent-glow:rgba(69,77,89,.20);--glow-2:rgba(179,78,12,.14)}
 :root[data-theme="dark"][data-color="marino"]{--accent:#8DB6E0;--accent-2:#B4C4D2;--accent-ink:#0A1B2D;--accent-bg:#1C2C40;--accent-glow:rgba(141,182,224,.24);--glow-2:rgba(180,196,210,.12)}
 :root[data-theme="dark"][data-color="grafito"]{--accent:#FF9445;--accent-2:#B7BEC8;--accent-ink:#241103;--accent-bg:#2C313A;--accent-glow:rgba(255,148,69,.22);--glow-2:rgba(183,190,200,.12)}
-:root[data-color="vino"]{--accent:#8E1B2E;--accent-2:#2A2023;--accent-bg:#F4DFE2;--accent-glow:rgba(142,27,46,.20);--glow-2:rgba(42,32,35,.12)}
 :root[data-color="oliva"]{--accent:#55661F;--accent-2:#6F6438;--accent-bg:#E8EBD8;--accent-glow:rgba(85,102,31,.20);--glow-2:rgba(111,100,56,.14)}
 :root[data-color="onix"]{--accent:#7D5C08;--accent-2:#1E1E21;--accent-bg:#EFE8D4;--accent-glow:rgba(125,92,8,.20);--glow-2:rgba(30,30,33,.12)}
-:root[data-theme="dark"][data-color="vino"]{--accent:#EE6676;--accent-2:#C9929B;--accent-ink:#22060B;--accent-bg:#381219;--accent-glow:rgba(238,102,118,.22);--glow-2:rgba(142,27,46,.22)}
 :root[data-theme="dark"][data-color="oliva"]{--accent:#B4C468;--accent-2:#D2C597;--accent-ink:#161B04;--accent-bg:#2B3115;--accent-glow:rgba(180,196,104,.22);--glow-2:rgba(210,197,151,.12)}
 :root[data-theme="dark"][data-color="onix"]{--accent:#E2B84C;--accent-2:#F1DA9C;--accent-ink:#1C1502;--accent-bg:#312813;--accent-glow:rgba(226,184,76,.22);--glow-2:rgba(241,218,156,.10)}
 :root[data-theme="dark"][data-color="oceano"]{--accent:#4FC6EE;--accent-2:#5CE3CF;--accent-ink:#06212B;--accent-bg:#163340;--accent-glow:rgba(79,198,238,.26);--glow-2:rgba(92,227,207,.14)}
 :root[data-theme="dark"][data-color="selva"]{--accent:#5DD584;--accent-2:#C6E35E;--accent-ink:#07220F;--accent-bg:#173723;--accent-glow:rgba(93,213,132,.26);--glow-2:rgba(198,227,94,.14)}
 :root[data-theme="dark"][data-color="uva"]{--accent:#B690FF;--accent-2:#FF7ED0;--accent-ink:#1B0B33;--accent-bg:#2E1E4A;--accent-glow:rgba(182,144,255,.26);--glow-2:rgba(255,126,208,.14)}
 :root[data-theme="dark"][data-color="dorado"]{--accent:#F2B84F;--accent-2:#FF7D5E;--accent-ink:#2A1A05;--accent-bg:#3C2C10;--accent-glow:rgba(242,184,79,.26);--glow-2:rgba(255,125,94,.14)}
+/* Temas negros: fondo negro siempre (el modo se fuerza a oscuro); van al final para ganar a los del modo oscuro */
+:root:root[data-color="negro-rojo"]{--bg:#000000;--surface:#0D0D10;--surface-2:#17171B;--surface-3:#202026;--line:#222228;--line-2:#34343C;--accent-ink:#FFFFFF;--shade:rgba(0,0,0,.78);--accent:#E50B1E;--accent-2:#FF3A2E;--accent-bg:#2E070B;--accent-glow:rgba(229,11,30,.30);--glow-2:rgba(255,58,46,.12)}
+:root:root[data-color="negro-azul"]{--bg:#000000;--surface:#0D0D10;--surface-2:#17171B;--surface-3:#202026;--line:#222228;--line-2:#34343C;--accent-ink:#FFFFFF;--shade:rgba(0,0,0,.78);--accent:#1F62F2;--accent-2:#1448C8;--accent-bg:#08163A;--accent-glow:rgba(31,98,242,.32);--glow-2:rgba(20,72,200,.18)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -627,7 +628,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
         </div>
         <p class="tm-h">Color</p>
         <div class="tm-dots" data-k="color" role="group" aria-label="Color">
-          <button type="button" data-v="rumba" style="--sw:#D43A5C" aria-label="Rumba" title="Rumba"></button><button type="button" data-v="oceano" style="--sw:#1C7FA8" aria-label="Océano" title="Océano"></button><button type="button" data-v="selva" style="--sw:#2C8A4F" aria-label="Selva" title="Selva"></button><button type="button" data-v="uva" style="--sw:#7B3FD1" aria-label="Uva" title="Uva"></button><button type="button" data-v="dorado" style="--sw:#B8731A" aria-label="Dorado" title="Dorado"></button><button type="button" data-v="marino" style="--sw:#1F4E7A" aria-label="Marino" title="Marino"></button><button type="button" data-v="grafito" style="--sw:linear-gradient(135deg,#454D59 55%,#E8701F 55%);--ring:#454D59" aria-label="Grafito" title="Grafito"></button><button type="button" data-v="vino" style="--sw:linear-gradient(135deg,#8E1B2E 55%,#151214 55%);--ring:#8E1B2E" aria-label="Vino" title="Vino"></button><button type="button" data-v="oliva" style="--sw:#55661F" aria-label="Oliva" title="Oliva"></button><button type="button" data-v="onix" style="--sw:linear-gradient(135deg,#151518 55%,#C99A22 55%);--ring:#C99A22" aria-label="Ónix" title="Ónix"></button>
+          <button type="button" data-v="rumba" style="--sw:#D43A5C" aria-label="Rumba" title="Rumba"></button><button type="button" data-v="oceano" style="--sw:#1C7FA8" aria-label="Océano" title="Océano"></button><button type="button" data-v="selva" style="--sw:#2C8A4F" aria-label="Selva" title="Selva"></button><button type="button" data-v="uva" style="--sw:#7B3FD1" aria-label="Uva" title="Uva"></button><button type="button" data-v="dorado" style="--sw:#B8731A" aria-label="Dorado" title="Dorado"></button><button type="button" data-v="marino" style="--sw:#1F4E7A" aria-label="Marino" title="Marino"></button><button type="button" data-v="grafito" style="--sw:linear-gradient(135deg,#454D59 55%,#E8701F 55%);--ring:#454D59" aria-label="Grafito" title="Grafito"></button><button type="button" data-v="negro-rojo" style="--sw:linear-gradient(135deg,#050506 52%,#E50B1E 52%);--ring:#E50B1E" aria-label="Negro y rojo" title="Negro y rojo"></button><button type="button" data-v="negro-azul" style="--sw:linear-gradient(135deg,#050506 52%,#1F62F2 52%);--ring:#1F62F2" aria-label="Negro y azul" title="Negro y azul"></button><button type="button" data-v="oliva" style="--sw:#55661F" aria-label="Oliva" title="Oliva"></button><button type="button" data-v="onix" style="--sw:linear-gradient(135deg,#151518 55%,#C99A22 55%);--ring:#C99A22" aria-label="Ónix" title="Ónix"></button>
         </div>
         <p class="tm-h">Fundido entre canciones <span class="tm-v" id="fade-v"></span></p>
         <input type="range" class="tm-range" id="fade" min="0" max="8" step="0.5" aria-label="Segundos de fundido">
@@ -705,11 +706,12 @@ const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
 /* ---------- Tema (menú junto a Salir; se guarda en localStorage np-theme) ---------- */
 const THEME = {mode: "auto", color: "rumba"};
 try{ Object.assign(THEME, JSON.parse(store.get("np-theme") || "{}")); }catch(e){}
+if (THEME.color === "vino") THEME.color = "negro-rojo";
 const sysDark = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(){
   const d = document.documentElement;
   d.dataset.color = THEME.color;
-  d.dataset.theme = THEME.mode === "auto" ? (sysDark.matches ? "dark" : "light") : THEME.mode;
+  d.dataset.theme = /^negro-/.test(THEME.color) ? "dark" : THEME.mode === "auto" ? (sysDark.matches ? "dark" : "light") : THEME.mode;
   for (const b of $("tmenu").querySelectorAll("button[data-v]")) b.setAttribute("aria-pressed", THEME[b.parentElement.dataset.k] === b.dataset.v);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(d).getPropertyValue("--bg").trim()); // barra del sistema en Android
 }

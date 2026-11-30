@@ -49,6 +49,10 @@ Cada cuenta que ya tiene acceso se anota sola en esa lista al abrir la app. Para
 
 Para dar acceso a otra cuenta: agregar su correo (en minúsculas) a `emails` en `config/acceso`.
 
+## Avisos en este aparato
+
+Un enlace `#avisos=<tema>` deja ese aparato escuchando en vivo un tema de [ntfy](https://ntfy.sh). El tema se guarda solo en ese aparato (no en la cuenta ni en Firestore); `#avisos=no` lo quita. Cada aviso que llega suena con un tono corto sobre la música, se muestra abajo y, unos segundos, en la pantalla de bloqueo en lugar de la canción; después la app contesta «recibido» en `<tema>-ok`. Llega al momento mientras la app está sonando (así sigue viva en segundo plano). Prueba: `node tests/avisos.mjs`.
+
 ## Con la pantalla bloqueada
 
 YouTube pausa sus videos al bloquear la pantalla o cambiar de app. En la pestaña **Archivos** se agregan archivos de audio (MP3, M4A…) que quedan guardados solo en ese dispositivo. Esas canciones suenan como en Spotify: en segundo plano, con la pantalla bloqueada y con ⏮ ⏯ ⏭ en la pantalla de bloqueo. Si el nombre del archivo trae artista y título ("Artista - Canción.mp3"), se une sola a esa canción de la lista. Con la pantalla bloqueada, el reproductor salta a la siguiente canción que tenga archivo.

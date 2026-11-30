@@ -1679,12 +1679,12 @@ async function paintBk(){ // menú de la cuenta: fecha de la última copia autom
   try { const ids = ((await getDoc(bkIndex())).data()?.ids || []).filter(id => /^\d{4}-/.test(id)).sort(); el.textContent = ids.length ? "Copia automática diaria · última: " + ids[ids.length - 1] + " (" + ids.length + (ids.length === 1 ? " guardada)" : " guardadas)") : "Copia automática diaria · aún no hay ninguna"; }
   catch { el.textContent = ""; }
 }
-let vol = 100, fadeTimer = 0, fading = false;
+let vol = 100, fadeTimer = 0, fading = false, avDuck = 1; // avDuck: la música baja un momento mientras suena un aviso
 /* Volumen general (0-100): el fundido trabaja en relativo y este es su tope. Se recuerda en el dispositivo (np-vol).
    En iPhone/iPad la página no puede cambiar el volumen (lo manda el botón físico): el control no se muestra. */
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let level = (v => v === null || isNaN(+v) ? 100 : Math.min(100, Math.max(0, +v)))(store.get("np-vol")), muted = false;
-const setVol = v => { vol = v; const o = muted ? 0 : v * level / 100; try { if (mode === "file") au.volume = o / 100; else if (mode === "sc") scW?.setVolume(o); else player?.setVolume(o); } catch {} };
+const setVol = v => { vol = v; const o = muted ? 0 : v * level / 100 * avDuck; try { if (mode === "file") au.volume = o / 100; else if (mode === "sc") scW?.setVolume(o); else player?.setVolume(o); } catch {} };
 function paintVol(){
   $("vol").value = level; $("vol-v").textContent = (muted ? 0 : level) + "%";
   $("volb").dataset.lvl = muted || !level ? "off" : level < 50 ? "low" : "high";
@@ -3416,6 +3416,74 @@ addEventListener("offline", () => { paintNet(); log("sin conexión"); });
 addEventListener("online", () => { paintNet(); log("volvió la conexión"); flash("Volvió la conexión."); });
 paintNet();
 // Modo sin conexión e instalación como app (sw.js guarda la app; los datos los guarda Firestore). En pruebas (?emu) solo con ?sw.
+// ── Avisos en este aparato ──
+// Un enlace «#avisos=<tema>» deja este aparato escuchando en vivo un tema de ntfy.sh (se guarda solo aquí, no en la cuenta ni en la
+// base; «#avisos=no» lo quita). Cada aviso que llega (título y texto) suena con un tono corto sobre la música, se muestra abajo y,
+// unos segundos, en la pantalla de bloqueo en lugar de la canción. Después se contesta «recibido» en <tema>-ok, para que quien lo
+// mandó no lo repita por otra vía. Mientras la app suena sigue viva en segundo plano, así que el aviso llega al momento.
+const AV_RE = /^[A-Za-z0-9_-]{8,60}$/;
+let avES = null, avT = 0, avMetaT = 0, avDuckT = 0, avTono = null;
+const avVisto = [];
+const avSrv = () => (EMU && store.get("np-avisos-srv")) || "https://ntfy.sh";
+function avWav(){ // dos notas cortas (La5 y Mi6), 16 bits mono
+  const rate = 22050, notas = [[880, .15], [1318.5, .32]], n = notas.reduce((a, x) => a + Math.round(rate * x[1]), 0);
+  const b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44;
+  for (const [f, d] of notas){
+    const N = Math.round(rate * d);
+    for (let i = 0; i < N; i++, o += 2) v.setInt16(o, Math.round(Math.sin(2 * Math.PI * f * i / rate) * Math.min(1, i / (rate * .008)) * Math.pow(1 - i / N, 1.5) * .8 * 32767), true);
+  }
+  return URL.createObjectURL(new Blob([b], {type: "audio/wav"}));
+}
+function avSonar(){
+  try {
+    avTono ||= new Audio(avWav());
+    avDuck = .25; setVol(vol);
+    clearTimeout(avDuckT); avDuckT = setTimeout(() => { avDuck = 1; setVol(vol); }, 1100);
+    avTono.currentTime = 0; avTono.volume = Math.max(.5, level / 100);
+    avTono.play().catch(e => log("aviso sin tono: " + e.message));
+  } catch (e) { avDuck = 1; log("aviso: " + e.message); }
+}
+function avLlego(m, tema){
+  if (!m.id || avVisto.includes(m.id) || Date.now() / 1000 - (m.time || 0) > 120) return; // repetido o viejo (llegó al reconectar)
+  avVisto.push(m.id); if (avVisto.length > 30) avVisto.shift();
+  const tit = String(m.title || "").slice(0, 120), txt = String(m.message || "").trim().slice(0, 200);
+  log("aviso: " + tit);
+  avSonar(); flash([tit, txt].filter(Boolean).join(" · "));
+  try { navigator.vibrate?.([120, 80, 120]); } catch {}
+  if ("mediaSession" in navigator) try { // pantalla de bloqueo: el aviso en lugar de la canción, 12 s
+    navigator.mediaSession.metadata = new MediaMetadata({title: tit || txt, artist: tit ? txt : "", album: "Aviso", artwork: [{src: new URL("icons/icon-512.png", location.href).href, sizes: "512x512", type: "image/png"}]});
+    clearTimeout(avMetaT); avMetaT = setTimeout(() => { const x = queue[cur]; if (x) setMedia(x); else try { navigator.mediaSession.metadata = null; } catch {} }, 12000);
+  } catch (e) { log("aviso, pantalla de bloqueo: " + e.message); }
+  fetch(avSrv() + "/" + tema + "-ok", {method: "POST", body: m.id}).catch(() => {});
+}
+function avAbrir(){
+  try { avES?.close(); } catch {} avES = null;
+  const tema = store.get("np-avisos"); if (!tema || !AV_RE.test(tema) || !("EventSource" in window)) return;
+  avES = new EventSource(avSrv() + "/" + tema + "/sse"); avT = Date.now();
+  avES.onopen = () => { avT = Date.now(); log("avisos: conectado"); };
+  avES.addEventListener("keepalive", () => { avT = Date.now(); });
+  avES.onmessage = e => { avT = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m?.event === "message") avLlego(m, tema); };
+}
+function avHash(){
+  const m = /[#&]avisos=([^&]*)/.exec(location.hash); if (!m) return;
+  let v = ""; try { v = decodeURIComponent(m[1]); } catch {}
+  if (EMU){ const sv = /[#&]avisos-srv=([^&]*)/.exec(location.hash); if (sv) store.set("np-avisos-srv", decodeURIComponent(sv[1])); }
+  history.replaceState(null, "", location.pathname + location.search); // el enlace no queda en la barra ni en el historial
+  if (v === "no"){ try { localStorage.removeItem("np-avisos"); } catch {} flash("Avisos quitados de este aparato."); }
+  else if (AV_RE.test(v)){ store.set("np-avisos", v); flash("Avisos activados en este aparato."); }
+  else return;
+  avAbrir();
+}
+addEventListener("hashchange", avHash);
+avHash(); avAbrir();
+// Si la conexión se cayó o lleva rato muda (ntfy late cada ~45 s), se vuelve a abrir
+setInterval(() => { if (store.get("np-avisos") && (!avES || avES.readyState === 2 || Date.now() - avT > 150e3)) avAbrir(); }, 30e3);
+addEventListener("online", () => { if (store.get("np-avisos") && (!avES || avES.readyState === 2)) avAbrir(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && store.get("np-avisos") && (!avES || avES.readyState === 2)) avAbrir(); });
+
 if ("serviceWorker" in navigator && (!EMU || location.search.includes("sw"))) navigator.serviceWorker.register("sw.js").catch(e => log("sin modo sin conexión: " + e.message));
 </script>
 </body>

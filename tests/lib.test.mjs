@@ -11,6 +11,25 @@ test("parseId reconoce enlaces de YouTube", () => {
   assert.equal(L.parseId("hola mundo"), null);
 });
 
+test("la misma canción con otra clave se reconoce; remix y en vivo no", () => {
+  const cat = {k: "Bad Bunny - Tití Me Preguntó", a: "Bad Bunny", t: "Tití Me Preguntó", y: "aaaaaaaaaaa"};
+  const yt = {k: "yt:bbbbbbbbbbb", a: "Bad Bunny", t: "Bad Bunny - Tití Me Preguntó (Official Video) | Un Verano Sin Ti".split(" | ")[0], y: "bbbbbbbbbbb"};
+  const topic = {k: "yt:ccccccccccc", a: "Bad Bunny - Topic", t: "Tití Me Preguntó", y: "ccccccccccc"};
+  const same = {k: "yt:aaaaaaaaaaa", a: "Canal cualquiera", t: "otro nombre", y: "aaaaaaaaaaa"};
+  const remix = {k: "yt:ddddddddddd", a: "Bad Bunny", t: "Tití Me Preguntó (Remix)", y: "ddddddddddd"};
+  const vivo = {k: "yt:eeeeeeeeeee", a: "Bad Bunny", t: "Bad Bunny - Tití Me Preguntó (En Vivo)", y: "eeeeeeeeeee"};
+  const otra = {k: "Bad Bunny - Efecto", a: "Bad Bunny", t: "Efecto", y: "fffffffffff"};
+  assert.ok(L.sameSong(cat, yt)); assert.ok(L.sameSong(cat, topic)); assert.ok(L.sameSong(cat, same));
+  assert.ok(!L.sameSong(cat, remix)); assert.ok(!L.sameSong(cat, vivo)); assert.ok(!L.sameSong(cat, otra));
+  const all = [cat, yt, topic, otra, remix, same];
+  assert.deepEqual(L.uniqueSongs(all), [cat, otra, remix]);
+  assert.deepEqual(L.uniqueSongs(all, topic), [topic, otra, remix]);
+  const tw = L.twinKeys(all);
+  assert.deepEqual([...tw.get(cat.k)].sort(), [cat.k, yt.k, topic.k, same.k].sort());
+  assert.equal(tw.get(otra.k), undefined);
+  assert.ok(!L.sameSong({k: "1", a: "", t: "Intro"}, {k: "2", a: "", t: "Intro"}));
+});
+
 test("scParse acepta canciones y rechaza listas", () => {
   assert.equal(L.scParse("https://soundcloud.com/Artista/Cancion?si=1"), "https://soundcloud.com/artista/cancion");
   assert.equal(L.scParse("soundcloud.com/a/b/s-XyZ"), "https://soundcloud.com/a/b/s-XyZ");

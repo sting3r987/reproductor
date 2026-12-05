@@ -30,6 +30,55 @@ export const scKey = u => "sc:" + u.replace(/^https?:\/\/(www\.)?/, "");
 export const artistKey = x => clean(String(x.a || "").split(",")[0]);
 export const titleKey = x => clean(x.t).replace(/\b(remix|version|edit|mix|en vivo|live|acustic[oa]|acoustic|unplugged|extended|radio|club|instrumental|karaoke|cover|slowed|sped up)\b/g, " ").replace(/\s+/g, " ").trim();
 
+/* ---------- La misma canción guardada dos veces ----------
+   Una canción puede estar con claves distintas: «Artista - Título» en el catálogo y «yt:<video>» cuando se puso desde la
+   búsqueda de YouTube (o dos subidas del mismo tema). Se reconocen por el video o por artista y título sin el adorno del
+   nombre (video oficial, letra, HD…). Un remix o una versión en vivo siguen siendo otra canción. */
+const DECO = /\b(official|oficial|video|videoclip|clip|music|musical|audio|lyrics?|letra|visualizer|hd|hq|4k|mv|remaster(ed)?|remasterizad[oa])\b/g;
+const bare = s => norm(String(s || ""))
+  .replace(/[([{][^)\]}]*[)\]}]/g, g => /\b(official|oficial|video|videoclip|audio|lyrics?|letra|visualizer|hd|hq|4k|remaster(ed)?|remasterizad[oa]|feat|ft)\b/.test(g) && !/\b(remix|live|en vivo|acustic[oa]|acoustic|unplugged|cover|instrumental|karaoke|slowed|sped up)\b/.test(g) ? " " : g)
+  .replace(/\s(feat|ft)\b\.?\s.*?(?=\s[-–—|]\s|[([{]|$)/g, " ")
+  .replace(DECO, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const SIGS = new Map(); // se pide muchas veces para las mismas canciones
+export function songSig(x){
+  const id = JSON.stringify([x?.t || "", x?.a || ""]); let s = SIGS.get(id);
+  if (s === undefined){ if (SIGS.size > 20000) SIGS.clear(); SIGS.set(id, s = makeSig(x)); }
+  return s;
+}
+function makeSig(x){
+  const t = String(x?.t || ""), parts = t.split(/\s+[-–—]\s+/);
+  const channel = String(x?.a || "").replace(/\s*-\s*topic$/i, "").replace(/vevo$/i, "").replace(/\b(official|oficial)\b/gi, " ");
+  const named = parts.length > 1 && bare(parts[0]) && bare(parts.slice(1).join(" "));
+  const artist = (named ? parts[0] : channel).split(/,|&|\s+(?:x|y|feat\.?|ft\.?)\s+/i)[0];
+  const title = bare(named ? parts.slice(1).join(" - ") : t), a = bare(artist).replace(/ /g, "");
+  return a && title ? a + "|" + title : "";
+}
+export function songIds(x){ // con qué se reconoce: su clave, su video y su firma
+  const sig = songSig(x);
+  return [x?.k && "k:" + x.k, x?.y && "v:" + x.y, sig && "s:" + sig].filter(Boolean);
+}
+export const sameSong = (a, b) => { const ids = new Set(songIds(a)); return songIds(b).some(i => ids.has(i)); };
+// Una sola vez cada canción, en el mismo orden; `keep` (la que se tocó) es la que se queda de su grupo.
+export function uniqueSongs(list, keep){
+  const seen = new Set(keep ? songIds(keep) : []);
+  return list.filter(x => {
+    if (x === keep) return true;
+    const ids = songIds(x), dup = ids.some(i => seen.has(i));
+    ids.forEach(i => seen.add(i)); // también los de la repetida: así cae una tercera copia que solo se parece a ella
+    return !dup;
+  });
+}
+// Grupos de claves que son la misma canción: Map clave → todas las claves de su grupo (solo las que tienen gemela)
+export function twinKeys(list){
+  const by = new Map(), out = new Map();
+  for (const x of list){ if (!x?.k) continue; for (const i of songIds(x)){ if (!by.has(i)) by.set(i, new Set()); by.get(i).add(x.k); } }
+  for (const ks of by.values()) if (ks.size > 1){
+    const g = new Set(ks); for (const k of ks) for (const j of out.get(k) || []) g.add(j);
+    for (const k of g) out.set(k, g);
+  }
+  return out;
+}
+
 export const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
 export function parseId(s){

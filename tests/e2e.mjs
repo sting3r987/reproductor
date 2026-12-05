@@ -122,6 +122,17 @@ try {
     assert.deepEqual(ks, [1, 2, 3, 4].map(n => S(n).k).sort());
   });
 
+  await step("la misma canción guardada con otra clave suena una sola vez", async () => {
+    const r = await A.page.evaluate(() => {
+      const n = window.__npt, c = n.CAT.all[0], twin = {t: c.a + " - " + c.t + " (Official Video)", a: c.a, k: "yt:zzzzzzzzzzz", y: "zzzzzzzzzzz"};
+      const before = n.CAT.rep; n.CAT.rep = [...(before || []), twin];
+      n.playFrom(0, [c, twin, n.CAT.all[1]], "Prueba");
+      const out = {pos: document.getElementById("pos").textContent};
+      n.CAT.rep = before; return out;
+    });
+    assert.match(r.pos, /de 2$/);
+  });
+
   await step("cambios del catálogo a la vez tampoco se pisan", async () => {
     await Promise.all([
       A.page.evaluate(() => { const n = window.__npt; n.saveSc(n.CAT.all[3], "https://soundcloud.com/x/y"); }),

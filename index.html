@@ -2145,7 +2145,7 @@ function precue(){
 function canXfade(){
   if ((JZ && JZ.on) || repeatOn() || (sleep && sleep.song) || mode !== "yt" || IOS || document.hidden || !FADE || !spareReady || xfade || !cued || queue.length < 2) return false;
   const nx = queue[orderIdx[(at + 1) % orderIdx.length]];
-  return !!nx && !fileFor(nx) && vid(nx) === cued;
+  return !!nx && !fileFor(nx) && vid(nx) === cued && !isNowSong(nx);
 }
 // Baja el volumen del reproductor anterior hasta 0 y lo detiene; luego ya se puede preparar la siguiente
 function fadeOld(p){
@@ -2213,13 +2213,16 @@ function failNext(){
   log("paro: " + (dec.why === "offline" ? "sin conexión" : n + " fallos seguidos"));
   flash(dec.why === "offline" ? "Sin conexión." : "No pude reproducir las últimas " + n + " canciones.");
 }
-function step(d){
+// ¿Es la misma canción que suena ahora (misma clave o mismo video)? Al pasar sola a la siguiente no se vuelve a poner.
+const isNowSong = x => !!x && cur >= 0 && !!queue[cur] && (x === queue[cur] || x.k === queue[cur].k || (!fileFor(x) && !!loadedId && vid(x) === loadedId));
+function step(d, auto){
   if (!queue.length) return playFrom(0, current, listLabel());
   // Con la pantalla bloqueada YouTube no arranca: si hay canciones con archivo, salta a la próxima que tenga.
   const skipYt = document.hidden && queue.some(x => fileFor(x));
   for (let n = 0; n < orderIdx.length; n++){
     at = (at + d + orderIdx.length) % orderIdx.length;
-    if (!skipYt || fileFor(queue[orderIdx[at]])) break;
+    const q = queue[orderIdx[at]];
+    if ((!skipYt || fileFor(q)) && !(auto && queue.length > 1 && isNowSong(q))) break;
   }
   if (skipYt) log("pantalla bloqueada: sigue con la próxima canción con archivo");
   load(orderIdx[at]);
@@ -2412,10 +2415,11 @@ function replayCur(){
   } catch {}
 }
 // Una canción terminó: repite la misma o pasa a la siguiente
+var repeatWarned = false;
 function endTrack(){
   if (sleepTick(true)) return;
-  if (repeatOn() && cur >= 0 && !armed && queue[cur]) return replayCur();
-  step(1);
+  if (repeatOn() && cur >= 0 && !armed && queue[cur]){ if (!repeatWarned){ repeatWarned = true; flash("«Repetir canción» está encendido: por eso vuelve a sonar la misma. Toca ⟲ para apagarlo."); } return replayCur(); }
+  step(1, true);
 }
 $("shuf").onclick = () => {
   shuffle = !shuffle; $("shuf").setAttribute("aria-pressed", shuffle); store.set("np-shuffle", shuffle ? "1" : "0");

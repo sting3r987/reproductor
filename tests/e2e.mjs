@@ -133,6 +133,28 @@ try {
     assert.match(r.pos, /de 2$/);
   });
 
+  await step("aleatorio: al volver a abrir no repite nada hasta dar la vuelta (aunque se salten y pasen horas)", async () => {
+    const { ctx, page } = await openAs("a@test.com"); await ready(page);
+    const lista = Array.from({length: 8}, (_, i) => ({t: "Vuelta " + i, a: "Cantante " + i, k: "vuelta-" + i, y: "vuelta0000" + i}));
+    const sonando = () => page.evaluate(() => window.__npt.queue[window.__npt.cur].k);
+    const salta = () => page.evaluate(() => window.__npt.endTrack());
+    await page.click("#shuf");
+    await page.evaluate(l => window.__npt.playFrom(0, l, "Vuelta"), lista);
+    const oidas = [await sonando()];
+    for (let i = 0; i < 4; i++){ await salta(); oidas.push(await sonando()); }
+    assert.equal(new Set(oidas).size, 5);
+    // pasan 3 horas, se cierra y se vuelve a abrir
+    await page.evaluate(() => { const h = JSON.parse(localStorage.getItem("np-hist")); for (const k in h) h[k] -= 3 * 3600e3; localStorage.setItem("np-hist", JSON.stringify(h)); localStorage.removeItem("np-resume"); });
+    await page.reload(); await ready(page);
+    await page.evaluate(l => window.__npt.playFrom(0, l, "Vuelta"), lista);
+    const resto = [await sonando()];
+    for (let i = 0; i < 2; i++){ await salta(); resto.push(await sonando()); }
+    assert.deepEqual([...oidas, ...resto].sort(), lista.map(x => x.k).sort(), "antes de repetir deben sonar las 8");
+    await salta(); // ya dio la vuelta: sigue por una de las primeras, no por las recién puestas
+    assert.ok(oidas.includes(await sonando()), "la vuelta nueva empieza por las más antiguas");
+    await ctx.close();
+  });
+
   await step("cambios del catálogo a la vez tampoco se pisan", async () => {
     await Promise.all([
       A.page.evaluate(() => { const n = window.__npt; n.saveSc(n.CAT.all[3], "https://soundcloud.com/x/y"); }),

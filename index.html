@@ -699,7 +699,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=12";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=13";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
@@ -1869,7 +1869,9 @@ function order(from){ // orden de reproducción a partir de la canción `from` (
   return [o[0], ...tail.filter(n => !lp(n)), ...tail.filter(n => lp(n)).sort((a, b) => lp(a) - lp(b))];
 }
 /* ---------- Sin repetir ----------
-   Dos registros, clave de la canción → cuándo sonó:
+   Tres registros, clave de la canción → cuándo sonó:
+   - La vuelta (np-vuelta, este dispositivo, sin vencimiento): todo lo que empezó a sonar, aunque lo saltes. No se repite
+     hasta que sonaron todas las de la lista; también después de cerrar y volver a abrir.
    - np-hist (este dispositivo, 2 horas): se anota al empezar cada canción, aunque la saltes.
    - Lo ya escuchado (np-heard aquí y historial/<uid> en Firestore, para todos tus dispositivos; 60 días y máx. 2000):
      se anota cuando la canción sonó de verdad (30 s o la mitad). Con «No repetir lo ya escuchado» (activo por defecto)
@@ -1881,6 +1883,8 @@ var hist = (() => { try { return JSON.parse(store.get("np-hist") || "{}") || {};
 var heard = (() => { try { return JSON.parse(store.get("np-heard") || "{}") || {}; } catch { return {}; } })();
 var heardReset = +store.get("np-heard-reset") || 0, heardRef = null;
 const hkey = x => x ? (x.k || x.y || x.t || "") : "";
+const readVuelta = () => { try { return JSON.parse(store.get("np-vuelta") || "{}") || {}; } catch { return {}; } };
+var vuelta = readVuelta();
 var twins = null, twinsAt = 0; // claves de la misma canción (se rearma cada pocos segundos)
 function keysOf(x){
   const k = hkey(x), now = Date.now();
@@ -1891,6 +1895,7 @@ function lastPlayed(x){ // 0: se puede repetir; si no, cuándo sonó (para ir pr
   const now = Date.now(); let t = 0;
   for (const k of keysOf(x)){
     const s = hist[k] || 0; if (now - s < NOREP_MS && s > t) t = s;
+    const w = vuelta[k] || 0; if (w > t) t = w;
     if (noRep){ const h = heard[k] || 0; if (now - h < HEARD_MS && h > t) t = h; }
   }
   return t;
@@ -1900,6 +1905,9 @@ function markPlayed(x){
   const k = hkey(x), now = Date.now(); if (!k) return;
   for (const j in hist) if (now - hist[j] >= NOREP_MS) delete hist[j];
   hist[k] = now; store.set("np-hist", JSON.stringify(hist));
+  // se relee lo guardado: otra pestaña o la app instalada pueden haber anotado las suyas
+  vuelta = vueltaMark({...vuelta, ...readVuelta()}, k, queue.filter(q => !q.rad).map(keysOf), now);
+  store.set("np-vuelta", JSON.stringify(vuelta));
 }
 function pruneHeard(){ // fuera lo de hace más de 60 días y, si pasa del tope, lo más viejo
   const now = Date.now(); let ch = false;
@@ -1937,6 +1945,7 @@ function heardSync(u){
 function resetHeard(){
   const now = Date.now();
   for (const j in heard) delete heard[j]; for (const j in hist) delete hist[j];
+  vuelta = {}; store.set("np-vuelta", "{}");
   heardReset = now; store.set("np-heard-reset", String(now)); store.set("np-heard", "{}"); store.set("np-hist", "{}");
   heardCloud({h: {}, reset: now}, false);
   paintHeard(); rearm();

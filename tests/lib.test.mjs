@@ -295,3 +295,20 @@ test("radio: no sigue con otra subida del mismo tema; sí con otras del artista 
   assert.deepEqual(L.popularFirst([mia]).map(x => x.y), ["m"]);
   assert.ok(L.isPop(v("a", 5e6))); assert.ok(!L.isPop(v("a", 4999999))); assert.ok(!L.isPop(mia));
 });
+
+test("la vuelta: no se olvida nada hasta que sonaron todas; la última abre otra", () => {
+  const g = [["a"], ["b", "b2"], ["c"]];
+  let v = L.vueltaMark({}, "a", g, 1);
+  v = L.vueltaMark(v, "b2", g, 2);          // una copia cuenta como la canción
+  assert.deepEqual(v, {a: 1, b2: 2});
+  v = L.vueltaMark({...v, x: 9}, "c", g, 3); // era la última: vuelta nueva, sin tocar las de otras listas
+  assert.deepEqual(v, {c: 3, x: 9});
+});
+
+test("la vuelta: una canción sola no la cierra y tiene tope", () => {
+  assert.deepEqual(L.vueltaMark({z: 1}, "a", [["a"]], 2), {z: 1, a: 2});
+  const lleno = Object.fromEntries(Array.from({length: L.VUELTA_MAX}, (_, i) => ["k" + i, i + 1]));
+  const v = L.vueltaMark(lleno, "nueva", [], 99999);
+  assert.equal(Object.keys(v).length, L.VUELTA_MAX);
+  assert.ok(!v.k0 && v.nueva);
+});

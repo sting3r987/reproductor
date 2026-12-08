@@ -302,6 +302,22 @@ export function plFilter(songs, q){
   return q ? songs.filter(x => norm(x.t + " " + x.a).includes(q)) : songs;
 }
 
+/* ---------- La vuelta ----------
+   Lo que ya empezó a sonar en la vuelta actual (clave → cuándo), sin vencimiento: nada se repite hasta que la lista da la vuelta.
+   `grupos` son las canciones de la cola, cada una con las claves de sus copias. Cuando la que entra era la última que faltaba,
+   empieza otra vuelta: se olvidan las de esa cola menos la que entra. Una cola de una sola canción no cierra vuelta.
+   No cambia lo que recibe. */
+export const VUELTA_MAX = 3000;
+export function vueltaMark(vuelta, k, grupos, now){
+  const v = {...vuelta, [k]: now};
+  if (grupos.length > 1 && grupos.every(g => g.some(j => v[j]))){
+    for (const g of grupos) for (const j of g) if (j !== k) delete v[j];
+  }
+  const ks = Object.keys(v);
+  if (ks.length > VUELTA_MAX) ks.sort((a, b) => v[a] - v[b]).slice(0, ks.length - VUELTA_MAX).forEach(j => delete v[j]);
+  return v;
+}
+
 /* ---------- Reproducir después ---------- */
 // Cola = `order` (índices de canciones) y `at` (posición de la que suena). Deja `idx` justo después de la actual:
 // si ya estaba en la cola la mueve (ajustando `at` si salía de antes), si no la inserta. Devuelve {order, at, moved}; no cambia lo que recibe.

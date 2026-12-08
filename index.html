@@ -699,7 +699,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=11";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=12";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
@@ -1224,7 +1224,9 @@ $("ytbox").addEventListener("click", e => {
   if (rep) return replaceVideo(L[+rep.dataset.rep]);
   if (aud) return setAudio(L[+aud.dataset.aud]);
   if (add) return openSheet(L[+add.dataset.add]);
-  if (pl) playFrom(+pl.dataset.i, L, ytLabel(), {kind: "yt"}, true);
+  // Buscando versiones, la cola son las versiones (para compararlas). En una búsqueda normal el resultado suena solo: los demás
+  // son el mismo tema en otras subidas, y después siguen canciones parecidas (radioFill).
+  if (pl){ const i = +pl.dataset.i; if (altFor) playFrom(i, L, ytLabel(), {kind: "yt"}, true); else playFrom(0, [L[i]], ytLabel(), {kind: "yt"}, true); }
 });
 $("more").onclick = () => { shown += PAGE * 2; renderList(); };
 
@@ -1852,6 +1854,7 @@ function playFrom(i, list, label, src, exact){ // exact: empieza en i aunque est
   }
   orderIdx = order(qi); at = 0; pinNext = -1;
   load(orderIdx[0]);
+  if (queue.length === 1) radioFill(); // una canción sola: se le busca con qué seguir
 }
 const onceEach = (list, keep) => queueLabel.startsWith("Versiones de ") ? list : uniqueSongs(list, keep);
 function order(from){ // orden de reproducción a partir de la canción `from` (índices de queue); en aleatorio baraja todo sin repetir
@@ -1957,7 +1960,7 @@ const listened = () => (listenAcc + (listenFrom ? Date.now() - listenFrom : 0)) 
 function checkHeard(){
   if (heardDone || armed || cur < 0 || !queue[cur]) return;
   const s = listened(), d = curDur();
-  if (s >= HEARD_MIN || (d > 0 && s >= d / 2)){ heardDone = true; markHeard(queue[cur]); }
+  if (s >= HEARD_MIN || (d > 0 && s >= d / 2)){ heardDone = true; markHeard(queue[cur]); if (queue[cur].rad) recordPlayed(queue[cur]); }
 }
 setInterval(checkHeard, 2000);
 function paintHeard(){
@@ -2031,13 +2034,13 @@ function load(i, opt = {}){
   } else if (useSc(x)){ // sin versión de YouTube que se pueda poner aquí, pero con enlace de SoundCloud
     mode = "sc"; clearInterval(kick); pendingId = null; au.pause(); try { if (ready) player.stopVideo(); } catch {}
     keepAlive(); setMedia(x); playSc(x, resumePos);
-    if (!opt.auto) recordPlayed(x);
+    if (!opt.auto && !x.rad) recordPlayed(x);
     if (JZ && JZ.on) flash("«" + x.t + "» suena desde SoundCloud: en «Ver juntos» empieza, se pausa y se adelanta a la vez, pero el desfase no se corrige solo.");
   } else {
     scStop(); mode = "yt"; au.pause(); $("art").hidden = true;
     keepAlive(); setMedia(x);
     if (ready) start(vid(x), resumePos); else { pendingId = vid(x); pendingPos = resumePos; }
-    if (!opt.auto) recordPlayed(x);
+    if (!opt.auto && !x.rad) recordPlayed(x); // las que trae la radio se guardan solo si de verdad las escuchas (checkHeard)
   }
   renderList(); saveResume(resumePos); renderNext(); paintSeek(); paintMini(); jzLoaded(i, opt);
 }
@@ -2073,7 +2076,7 @@ function renderNext(){
   if (!queue.length || cur < 0){ box.hidden = true; return; }
   box.hidden = false;
   const ps = upcoming(30), nx = ps.length ? queue[orderIdx[ps[0]]] : null;
-  $("next-t").textContent = nx ? nx.t + " · " + nx.a.split(",")[0] : "Es la última de la lista";
+  $("next-t").textContent = nx ? nx.t + " · " + nx.a.split(",")[0] : radBusy ? "Buscando canciones parecidas…" : "Es la última de la lista";
   $("nextbtn").setAttribute("aria-expanded", String(qOpen)); $("qlist").hidden = !qOpen || !ps.length;
   if (!qOpen) return;
   const rest = orderIdx.length - 1 - ps.length;
@@ -2215,8 +2218,19 @@ function failNext(){
 }
 // ¿Es la misma canción que suena ahora (misma clave o mismo video)? Al pasar sola a la siguiente no se vuelve a poner.
 const isNowSong = x => !!x && cur >= 0 && !!queue[cur] && (x === queue[cur] || x.k === queue[cur].k || (!fileFor(x) && !!loadedId && vid(x) === loadedId));
+var radWait = false; // «siguiente» está esperando a que lleguen las parecidas
 function step(d, auto){
   if (!queue.length) return playFrom(0, current, listLabel());
+  // Una sola canción en la cola: no vuelve a sonar la misma, sigue con parecidas. Si ya se buscaron y no hubo, se queda como antes.
+  if (d > 0 && queue.length === 1 && cur >= 0 && radioOk() && (radBusy || radDone !== queue[cur])){
+    if (radWait) return;
+    const x = queue[cur], p = radBusy || radioFill();
+    if (p){
+      radWait = true; if (!auto) flash("Busco canciones parecidas…");
+      p.then(() => { radWait = false; if (queue[cur] !== x) return; if (queue.length > 1) step(d, auto); else if (!auto) flash("No encontré con qué seguir después de «" + x.t + "»."); else load(cur); });
+      return;
+    }
+  }
   // Con la pantalla bloqueada YouTube no arranca: si hay canciones con archivo, salta a la próxima que tenga.
   const skipYt = document.hidden && queue.some(x => fileFor(x));
   for (let n = 0; n < orderIdx.length; n++){
@@ -2524,6 +2538,7 @@ function ytError(code){
 // Ninguna versión guardada sirve: 1) SoundCloud si la canción tiene enlace guardado (lo elegiste tú, no gasta cuota);
 // 2) otra copia de YouTube que se deje poner aquí (búsqueda automática, hasta 3 intentos); 3) la siguiente canción con un aviso.
 async function rescue(x, blocked, code){
+  if (x.rad){ log("parecida bloqueada aquí: sigue la próxima"); setTimeout(() => { if (queue[cur] === x) failNext(); }, 300); return; } // la trajo la radio: no se gasta cuota buscándole otra copia
   if (blocked && !AUTO.has(x.k) && !x.bl) markBlocked(x);
   if (scOf(x)){ flash("YouTube bloquea «" + x.t + "» aquí: suena desde SoundCloud."); load(cur, {auto: true}); return; }
   if (!AUTO.get(x.k)?.tries) flash("YouTube bloquea «" + x.t + "» en este sitio. Busco otra copia…");
@@ -2885,11 +2900,12 @@ async function probeUp(){ // crea la sonda la primera vez y espera (hasta 8 s ca
         onReady(){ try { probeP.mute(); } catch {} probeOk = true; },
         onStateChange(e){
           if (e.data === YT.PlayerState.PLAYING){ try { probeP.pauseVideo(); } catch {} return; }
+          if (mixWait) return mixWait.look(e.data === YT.PlayerState.CUED);
           if (e.data !== YT.PlayerState.CUED || !probeWait) return;
           let got = null; try { got = probeP.getVideoData()?.video_id; } catch {}
           if (got === probeWait.id) probeWait.done(true); // «cargó» solo vale si es la copia que se preguntó (no un aviso tardío de la anterior)
         },
-        onError(e){ probeWait?.done([100, 101, 150].includes(e.data) ? false : null); }
+        onError(e){ if (mixWait){ mixWait.look(false); mixWait?.fail(); return; } probeWait?.done([100, 101, 150].includes(e.data) ? false : null); }
       }});
     } catch { probeP = null; return false; }
   }
@@ -2909,6 +2925,105 @@ function probe(id){
     return v;
   };
   return probeChain = probeChain.then(run, run);
+}
+/* ---------- Radio: con qué seguir cuando una canción quedó sola en la cola ----------
+   Pasa al poner un resultado de la búsqueda de YouTube (los demás resultados son el mismo tema en otras subidas), un enlace
+   pegado, o una canción que quedó sola en su lista. Antes, al terminar volvía a sonar la misma o seguía otra subida del mismo tema.
+   Ahora se le pide a YouTube su «Mix» (la lista RD<video>: mismo cantante y mismo género). No gasta búsquedas: la sonda carga la
+   lista sin sonar y entrega los videos; sus títulos cuestan 1 unidad de cuota. Se quitan las otras versiones del mismo tema, lo que
+   no es música y lo que no se deja insertar; quedan solo los temas con muchas vistas (5 millones o más); si son pocos, se pasa a otro cantante parecido que sí las tenga (se
+   pide también la lista de la parecida más vista), y lo que ya está en tu música entra con su ficha de allí. Si YouTube no da nada
+   (sin señal, sin clave), sigue con tu música: primero lo del mismo artista. Las que trae la radio llevan rad: 1 y se guardan en
+   Todas solo si de verdad las escuchas. No se usa en «Ver juntos» ni comparando versiones. */
+var mixWait = null, mixLast = "", radBusy = null, radDone = null, radTok = 0;
+const RAD = new Map(); // video → parecidas ya pedidas en esta sesión
+function mixIds(id){
+  const run = async () => {
+    if (!(window.YT && YT.Player)){ loadYtApi(); for (let n = 0; n < 40 && !(window.YT && YT.Player); n++) await pause(250); }
+    if (!(await probeUp())) return [];
+    if (probeDirty){ probeDirty = false; try { probeP.stopVideo(); } catch {} await pause(1500); }
+    const ids = await new Promise(res => {
+      const fin = v => { clearTimeout(t); clearInterval(iv); mixWait = null; res(v); };
+      // la lista llega con el aviso «lista»; si se mira antes, puede ser todavía la del pedido anterior
+      const look = cuedNow => { let l = null; try { l = probeP.getPlaylist(); } catch {} if (Array.isArray(l) && l.length > 1 && (cuedNow || l.join() !== mixLast)) fin(l.slice()); };
+      const t = setTimeout(() => fin([]), 8000), iv = setInterval(() => look(false), 400);
+      mixWait = {look, fail: () => fin([])};
+      try { probeP.cuePlaylist({listType: "playlist", list: "RD" + id}); } catch { fin([]); }
+    });
+    if (ids.length) mixLast = ids.join();
+    try { probeP.stopVideo(); } catch {}
+    probeDirty = true; // la próxima vez que se use la sonda, se dejan pasar los avisos tardíos de esta lista
+    return ids;
+  };
+  return probeChain = probeChain.then(run, run);
+}
+// Datos de los videos de una lista (1 unidad de cuota): quedan las canciones que se dejan insertar, con sus vistas
+async function radioInfo(ids, own){
+  if (!ids.length) return [];
+  const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,topicDetails,statistics&id=" + ids.join(",") + "&key=" + CFG.youtubeKey);
+  const d = await r.json(); if (!r.ok) throw new Error(d.error?.errors?.[0]?.reason || r.status);
+  const by = new Map((d.items || []).map(it => [it.id, it]));
+  return ids.map(v => by.get(v)).filter(it => {
+    if (!it) return false;
+    const secs = isoSecs(it.contentDetails?.duration);
+    return it.status?.embeddable !== false && secs >= 60 && secs <= 720 && (it.topicDetails?.topicCategories || []).some(u => /music/i.test(u));
+  }).map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id, k: "yt:" + it.id, rad: 1, vistas: +it.statistics?.viewCount || 0}))
+    .filter(c => musicRank(c) >= 0)
+    .map(c => { for (const i of songIds(c)){ const s = own.get(i); if (s) return s; } return c; });
+}
+const RAD_POCAS = 8; // con menos temas de muchas vistas que esto, se pasa a otro cantante parecido que sí las tenga
+async function radioList(x){
+  const id = x.y || yaOf(x); if (!id || !CFG.youtubeKey || offline()) return [];
+  if (RAD.has(id)) return RAD.get(id);
+  const ids = (await mixIds(id)).filter(v => v !== id && !BAD.has(v)).slice(0, 49);
+  if (!ids.length){ log("parecidas: YouTube no dio lista para " + id); return []; }
+  const own = new Map(); // lo que ya tienes: por clave, video o artista y título
+  for (const s of allSongs()) if (hasSrc(s)) for (const i of songIds(s)) if (!own.has(i)) own.set(i, s);
+  let cands = await radioInfo(ids, own), salto = "";
+  if (radioPick(x, cands.filter(c => isPop(c)), RAD_POCAS).length < RAD_POCAS){
+    // Pocas con muchas vistas (cantante o género poco visto): se toma la parecida más vista y se pide también su lista
+    const top = cands.filter(c => c.rad && !sameTema(x, c)).sort((a, b) => b.vistas - a.vistas)[0];
+    if (top) try {
+      const seen = new Set(ids.concat(id)), ids2 = (await mixIds(top.y)).filter(v => !seen.has(v) && !BAD.has(v)).slice(0, 49);
+      cands = cands.concat(await radioInfo(ids2, own)); salto = "; pocas con muchas vistas: sumé las parecidas a «" + top.t + "»";
+    } catch (e) { log("parecidas: no se pudo ampliar (" + e.message + ")"); }
+  }
+  const list = radioPick(x, popularFirst(cands), 25); // solo temas con muchas vistas (lo tuyo entra siempre)
+  log("parecidas: " + cands.length + " canciones de YouTube, " + list.length + " quedan (muchas vistas, sin repetir tema)" + salto);
+  if (list.length) RAD.set(id, list);
+  return list;
+}
+// Sin lista de YouTube: tu música, primero lo del mismo artista y después el resto al azar
+function radioBackup(x){
+  const pool = allSongs().filter(s => hasSrc(s) && s.k !== x.k && !sameSong(s, x) && !sameTema(s, x));
+  const mine = pool.filter(s => sameArtist(x, s)), rest = pool.filter(s => !sameArtist(x, s));
+  for (let n = rest.length - 1; n > 0; n--){ const r = Math.floor(Math.random() * (n + 1)); [rest[n], rest[r]] = [rest[r], rest[n]]; }
+  return uniqueSongs(mine.concat(rest.slice(0, 60)));
+}
+const radioOk = () => !(JZ && JZ.on) && !queueLabel.startsWith("Versiones de ") && cur >= 0 && !!queue[cur];
+// Agrega a la cola, después de lo que ya haya, canciones parecidas a la que suena. Devuelve la promesa (o null si no aplica).
+function radioFill(){
+  if (!radioOk()) return null;
+  const x = queue[cur], tok = ++radTok;
+  const p = radioList(x).catch(e => { log("parecidas: no se pudo (" + e.message + ")"); return []; }).then(list => {
+    if (tok !== radTok) return; // ya se pidió para otra canción
+    radBusy = null;
+    if (queue[cur] !== x || !radioOk()){ renderNext(); return; }
+    radDone = x;
+    const have = new Set(queue.map(q => q.k)), fresh = l => l.filter(c => !have.has(c.k) && hasSrc(c) && !(c.rad && BAD.has(c.y)));
+    let add = fresh(list), from = "de YouTube";
+    if (!add.length){ add = fresh(radioBackup(x)); from = "de tu música"; }
+    if (!add.length){ log("parecidas: no hay con qué seguir"); renderNext(); return; }
+    const base = queue.length; queue.push(...add); twins = null;
+    const idx = add.map((_, n) => base + n), lp = n => lastPlayed(queue[n]);
+    if (shuffle) for (let n = idx.length - 1; n > 0; n--){ const r = Math.floor(Math.random() * (n + 1)); [idx[n], idx[r]] = [idx[r], idx[n]]; }
+    orderIdx.push(...idx.filter(n => !lp(n)), ...idx.filter(n => lp(n)).sort((a, b) => lp(a) - lp(b))); // primero las que no has escuchado
+    $("pos").textContent = queueLabel + " · " + (cur + 1) + " de " + queue.length;
+    cued = null; fixNext(); precue(); renderNext();
+    log("parecidas a «" + x.t + "»: " + add.length + " " + from);
+  });
+  radBusy = p; renderNext();
+  return p;
 }
 let pendingFix = null;  // {k, id}: candidato que está cargando
 const AUTO_MAX = 3;
@@ -3432,7 +3547,7 @@ $("sort").addEventListener("change", () => { sortBy = $("sort").value; store.set
 $("sf").addEventListener("submit", e => { e.preventDefault(); if (qOwner){ if (matchMedia("(max-width:640px)").matches) $("q").blur(); return; } if (tab === "all"){ if (matchMedia("(max-width:640px)").matches) $("q").blur(); ytSearch($("q").value); } });
 setTab("all");
 loadFiles();
-if (EMU) window.__npt = {get uid(){ return auth.currentUser?.uid; }, get loaded(){ return loaded && catLoaded; }, get mis(){ return mis; }, get CAT(){ return CAT; }, toggleSong, addMany, removeMany, moveSongTo, renameSong, markOk, saveSc, noteSinrep, attachFile, detachFile, playFrom, get mode(){ return mode; }, au, ytErr: code => { const x = queue[cur]; loadedId = vid(x); ytError(code); }, autoBackup: () => { bkDone = false; return autoBackup(auth.currentUser); }, chains};
+if (EMU) window.__npt = {get uid(){ return auth.currentUser?.uid; }, get loaded(){ return loaded && catLoaded; }, get mis(){ return mis; }, get CAT(){ return CAT; }, toggleSong, addMany, removeMany, moveSongTo, renameSong, markOk, saveSc, noteSinrep, attachFile, detachFile, playFrom, get mode(){ return mode; }, au, get queue(){ return queue; }, get cur(){ return cur; }, get order(){ return orderIdx.slice(at).concat(orderIdx.slice(0, at)).map(n => queue[n]); }, endTrack, ytErr: code => { const x = queue[cur]; loadedId = vid(x); ytError(code); }, autoBackup: () => { bkDone = false; return autoBackup(auth.currentUser); }, chains};
 /* ---------- Sin conexión ---------- */
 function paintNet(){ $("net").hidden = !offline(); $("net").textContent = "Sin conexión · tus cambios se suben solos al volver la señal"; }
 addEventListener("offline", () => { paintNet(); log("sin conexión"); });

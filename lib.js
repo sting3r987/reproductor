@@ -79,7 +79,57 @@ export function twinKeys(list){
   return out;
 }
 
-export const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+/* ---------- Radio: con qué seguir cuando una canción quedó sola en la cola ----------
+   El «tema» es el título de la canción sin artista, sin adornos y sin la palabra de versión (remix, en vivo…):
+   «Luis Fonsi - Despacito ft. Daddy Yankee (Letra)» → «despacito». Dos subidas del mismo tema no deben sonar seguidas. */
+const VERSION = /\b(remix|version|edit|mix|en vivo|live|acustic[oa]|acoustic|unplugged|extended|radio|club|instrumental|karaoke|cover|slowed|sped up)\b/g;
+const sinVersion = s => s.replace(VERSION, " ").replace(/\s+/g, " ").trim();
+export function temaKey(x){
+  const parts = String(x?.t || "").split(/\s+[-–—|]\s+/).map(bare).filter(Boolean);
+  if (parts.length < 2) return sinVersion(parts[0] || "");
+  // «Artista - Título» es lo normal; «Título - Artista» se reconoce cuando la segunda parte es el nombre del canal
+  const chan = bare(String(x?.a || "").replace(/\s*-\s*topic$/i, "").replace(/vevo$/i, "")).replace(/ /g, "");
+  const isArtist = p => { const s = p.replace(/ /g, ""); return s.length >= 3 && chan.length >= 3 && (chan.includes(s) || s.includes(chan)); };
+  return sinVersion(!isArtist(parts[0]) && isArtist(parts[1]) ? parts[0] : parts[1]);
+}
+const dentro = (corto, largo) => (corto.length >= 4 || corto.includes(" ")) && (" " + largo + " ").includes(" " + corto + " ");
+export function sameTema(a, b){
+  const ta = temaKey(a), tb = temaKey(b);
+  if (!ta || !tb) return false;
+  if (ta === tb || dentro(ta, tb) || dentro(tb, ta)) return true;
+  return dentro(ta, sinVersion(bare(b?.t))) || dentro(tb, sinVersion(bare(a?.t))); // el tema de una, en el título entero de la otra
+}
+// De las candidatas (en el orden en que vienen), las que sirven para seguir a `seed`: fuera la misma canción y sus otras
+// versiones, una sola subida de cada tema y, de lo que trae YouTube (rad), nada que no sea la canción de estudio
+// (en vivo, covers, presentaciones, «making of», coreografías…). Como mucho `max`.
+export const RADIO_SKIP = /\b(cover|karaoke|en vivo|en directo|live|instrumental|8d|slowed|sped up|reverb|nightcore|tutorial|reaccion|reaction|mashup|medley|bass boosted|full performance|halftime show|performs?|performance|making of|footnotes|behind the scenes|detras de camaras|dance by|dance practice|coreografia|choreography|world tour|concierto|concert|trailer|teaser|entrevista|interview)\b/;
+export function radioPick(seed, list, max = 25){
+  const out = [];
+  for (const c of uniqueSongs(list.filter(c => !(c.rad && RADIO_SKIP.test(norm(c.t)))))){
+    if (out.length >= max) break;
+    if ((c.y && c.y === seed.y) || sameSong(seed, c) || sameTema(seed, c)) continue;
+    if (out.some(o => sameTema(o, c))) continue;
+    out.push(c);
+  }
+  return out;
+}
+// Solo temas con muchas vistas: de lo que trae YouTube (rad) quedan los que pasan de `min` vistas, en su orden; los demás se
+// saltan. Solo si ninguno pasa (géneros con pocas vistas) entran los `keep` más vistos, para que la música siga. Lo tuyo entra siempre.
+export const POP_MIN = 5e6;
+export const isPop = (c, min = POP_MIN) => !!c.rad && (c.vistas || 0) >= min;
+export function popularFirst(list, min = POP_MIN, keep = 12){
+  const ok = list.filter(c => !c.rad || isPop(c, min));
+  if (ok.some(c => c.rad) || !list.some(c => c.rad)) return ok;
+  return ok.concat(list.filter(c => c.rad).sort((a, b) => (b.vistas || 0) - (a.vistas || 0)).slice(0, keep));
+}
+// ¿La canción `s` es del artista de `x`? (`x` puede ser un resultado de YouTube: el artista va en el título o en el canal)
+export function sameArtist(x, s){
+  const a = artistKey(s); if (a.length < 3) return false;
+  const hay = " " + clean(x?.t) + " " + clean(x?.a) + " ", sq = a.replace(/ /g, "");
+  return hay.includes(" " + a + " ") || (sq.length >= 5 && hay.replace(/ /g, "").includes(sq));
+}
+
+export const fmt =s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
 export function parseId(s){
   s = s.trim();

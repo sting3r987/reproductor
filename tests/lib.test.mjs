@@ -260,3 +260,38 @@ test("en iPhone con Brave (o que se ve como Safari) la ayuda empieza por los esc
   assert.equal(L.envClass(ua + " Brave", "iPhone", 5, false).brave, true);
   assert.ok(!L.loginHelp("sin respuesta", L.envClass("Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36", "Linux armv8l", 5, false)).includes(L.BRAVE_TIP));
 });
+
+test("radio: no sigue con otra subida del mismo tema; sí con otras del artista o del género", () => {
+  const seed = {k: "yt:aaaaaaaaaaa", y: "aaaaaaaaaaa", t: "Luis Fonsi - Despacito ft. Daddy Yankee", a: "LuisFonsiVEVO"};
+  assert.equal(L.temaKey(seed), "despacito");
+  assert.equal(L.temaKey({t: "Despacito", a: "Luis Fonsi - Topic"}), "despacito");
+  assert.equal(L.temaKey({t: "Despacito - Luis Fonsi (Letra)", a: "Luis Fonsi"}), "despacito");
+  assert.equal(L.temaKey({t: "Bad Bunny - Tití Me Preguntó (Official Video) | Un Verano Sin Ti", a: "Bad Bunny"}), "titi me pregunto");
+  const letra = {k: "yt:bbbbbbbbbbb", y: "bbbbbbbbbbb", t: "Luis Fonsi, Daddy Yankee - Despacito (Letra/Lyrics)", a: "Letras Latinas"};
+  const remix = {k: "yt:ccccccccccc", y: "ccccccccccc", t: "Luis Fonsi - Despacito (Remix) ft. Justin Bieber", a: "LuisFonsiVEVO"};
+  const vivo = {k: "yt:ddddddddddd", y: "ddddddddddd", t: "Despacito (En Vivo) - Luis Fonsi", a: "Conciertos HD"};
+  const suelta = {k: "yt:eeeeeeeeeee", y: "eeeeeeeeeee", t: "Despacito Luis Fonsi letra", a: "Canal X"};
+  const otra = {k: "yt:fffffffffff", y: "fffffffffff", t: "Luis Fonsi - Échame La Culpa ft. Demi Lovato", a: "LuisFonsiVEVO"};
+  const otra2 = {k: "yt:ggggggggggg", y: "ggggggggggg", t: "Échame La Culpa (Letra)", a: "Luis Fonsi - Topic"};
+  const genero = {k: "yt:hhhhhhhhhhh", y: "hhhhhhhhhhh", t: "Daddy Yankee - Gasolina", a: "Daddy Yankee"};
+  const corta = {k: "yt:iiiiiiiiiii", y: "iiiiiiiiiii", t: "Shakira - Tú", a: "Shakira"};
+  for (const v of [letra, remix, vivo, suelta]) assert.ok(L.sameTema(seed, v), v.t);
+  for (const v of [otra, genero, corta]) assert.ok(!L.sameTema(seed, v), v.t);
+  assert.ok(!L.sameTema({t: "Tú", a: "Shakira"}, {t: "Carlos Vives - Volví a Nacer", a: "Carlos Vives"}));
+  assert.deepEqual(L.radioPick(seed, [letra, otra, remix, seed, otra2, vivo, genero, suelta, corta]), [otra, genero, corta]);
+  assert.deepEqual(L.radioPick(seed, [otra, genero, corta], 2), [otra, genero]);
+  const yt = (t, a, y) => ({k: "yt:" + y, y, t, a, rad: 1});
+  const dai = yt("Shakira, Burna Boy - Dai Dai (Official Video)", "shakiraVEVO", "jjjjjjjjjjj");
+  const lista = [dai, yt("Shakira and Burna Boy perform Dai Dai at FIFA World Cup 2026 Opening Match!", "FIFA", "kkkkkkkkkkk"),
+    yt("Shakira & Ghetto Kids - Dai Dai (Live from LMYNL World Tour)", "Shakira", "lllllllllll"), yt("Shakira - The Making of 'Soltera' | Vevo Footnotes", "shakiraVEVO", "mmmmmmmmmmm"),
+    yt("KAROL G - AMARGURA (En Vivo)", "KarolGVEVO", "nnnnnnnnnnn"), yt("Pedro Capó, Farruko - Calma (Remix - Official Video)", "capoVEVO", "ooooooooooo"),
+    {k: "Karol G - Amargura (En Vivo)", t: "Amargura (En Vivo)", a: "Karol G", y: "ppppppppppp"}];
+  assert.deepEqual(L.radioPick(seed, lista).map(x => x.y), ["jjjjjjjjjjj", "ooooooooooo", "ppppppppppp"]); // lo tuyo entra aunque sea en vivo
+  const v = (y, vistas) => ({k: "yt:" + y, y, t: "Tema " + y, a: "Canal", rad: 1, vistas});
+  const mia = {k: "Mía", t: "Mía", a: "Yo", y: "m"};
+  const muchas = [v("a", 9e6), v("b", 100), v("c", 5e6), mia, v("d", 4e6)];
+  assert.deepEqual(L.popularFirst(muchas).map(x => x.y), ["a", "c", "m"]);                 // las de pocas vistas se saltan; lo tuyo entra
+  assert.deepEqual(L.popularFirst([v("b", 100), mia, v("d", 4e6), v("e", 9)], 5e6, 2).map(x => x.y), ["m", "d", "b"]); // ninguna pasa: las más vistas
+  assert.deepEqual(L.popularFirst([mia]).map(x => x.y), ["m"]);
+  assert.ok(L.isPop(v("a", 5e6))); assert.ok(!L.isPop(v("a", 4999999))); assert.ok(!L.isPop(mia));
+});

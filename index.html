@@ -270,6 +270,9 @@ body:not(.playing) .eq i{animation-play-state:paused;transform:scaleY(.45)}
 .tag.file{color:var(--accent-tx,var(--accent));background:var(--accent-bg)}
 .tag.cur{color:var(--accent-tx,var(--accent));background:var(--accent-bg);text-transform:uppercase;letter-spacing:.05em;font-size:10px}
 .tag.kind{color:var(--ink-3);background:var(--surface-2)}
+.tag.vis{color:var(--ink-2);background:var(--surface-2);font-variant-numeric:tabular-nums}
+.tag.new{color:var(--accent-tx,var(--accent));background:var(--accent-bg);font-variant-numeric:tabular-nums}
+.tag.ours{color:var(--have);background:var(--have-bg);font-variant-numeric:tabular-nums}
 .tag.aud{display:inline-flex;align-items:center;padding:3px 5px;color:var(--ink-3);background:var(--surface-2)}
 .tag.aud svg{width:12px;height:12px;fill:currentColor}
 body.audio .tag.aud{color:var(--accent-tx,var(--accent));background:var(--accent-bg)}
@@ -409,6 +412,9 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
 .plmenu .pop{top:36px;left:0;right:auto;z-index:4}
 .plhead .cover{width:112px;flex:none}
 .plhead .cover.none{font-size:40px}
+.plhead .genre-now{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink-2);font-size:13px}
+.vpl-h{margin:18px 2px 0}
+.pa-grid.vpl,.pb-list.vpl{margin-top:8px}
 .plhead .info{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .plhead h2{font-family:var(--display);font-size:clamp(24px,3vw,32px);font-weight:800;margin:0;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
 .empty{border:1px dashed var(--line-2);border-radius:var(--radius);padding:30px 20px;text-align:center;color:var(--ink-2);margin-top:16px;background:var(--surface)}
@@ -617,7 +623,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
     </div>
     <form class="search" id="sf"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar en tu música o en YouTube" autocomplete="off"><button class="btn sm go-yt" id="go" type="submit" hidden title="Buscar en YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28 28 0 0 0 2 12a28 28 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28 28 0 0 0 22 12a28 28 0 0 0-.4-4.8zM10 15V9l5.2 3L10 15z"/></svg>YouTube</button></form>
     <select id="srcpl" aria-label="Playlist de origen"></select>
-    <select id="sort" aria-label="Orden"><option value="">Orden original</option><option value="t">Nombre A–Z</option><option value="a">Artista A–Z</option></select>
+    <select id="sort" aria-label="Orden"><option value="">Orden original</option><option value="t">Nombre A–Z</option><option value="a">Artista A–Z</option><option value="v">Más vistas</option></select>
     <button class="btn sm" id="selbtn" type="button" hidden aria-pressed="false" title="Seleccionar varias canciones para agregarlas a una playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2v2H3zm4 0h14v2H7zM3 11h2v2H3zm4 0h14v2H7zM3 17h2v2H3zm4 0h14v2H7z"/></svg><span class="long">Seleccionar</span></button>
     <span class="who">
       <button type="button" id="theme" class="avatar" aria-haspopup="true" aria-expanded="false" title="Cuenta y apariencia" aria-label="Cuenta y apariencia"><img id="who-img" alt="" referrerpolicy="no-referrer" hidden><span id="who-ini">♪</span></button><span class="sl-badge" id="sl-badge" hidden></span>
@@ -698,8 +704,8 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP } from "./lib.js?v=13";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP, GENRE_NAME, GENRE_FIT, topicCodes, genreProfile, genreFit, genreNow, freshList, perDay, fmtViews, ourTop } from "./lib.js?v=14";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
@@ -747,7 +753,7 @@ let tab = "all", openId = null, shown = PAGE, current = [];
 let plView = store.get("np-view") === "b" ? "b" : "a", showHidden = false, confirmDel = null, menuOpen = null, sheetSong = null;
 let songMenu = null, songEdit = null; // clave de la canción con el menú ⋯ abierto / en edición (pestaña Todas)
 let sel = null, shDone = new Set(), rmArm = false, TOUCH = matchMedia("(hover:none)").matches; // sel: Map clave → canción mientras se seleccionan varias; shDone: playlists a las que ya se agregaron en la hoja
-let sortBy = ["t", "a"].includes(store.get("np-sort")) ? store.get("np-sort") : "";
+let sortBy = ["t", "a", "v"].includes(store.get("np-sort")) ? store.get("np-sort") : "";
 let yres = [], ytQuery = "", ytHidden = 0, ytDone = false, altFor = null, altBack = null, altCur = [], dropArm = false, altWant = "video"; // altWant: qué se busca para altFor ("video" = el clip, "audio" = la versión solo audio); altCur: versiones que ya tiene la canción (clip y solo audio) al buscar otra; dropArm: «Quitar audio» pide segundo toque // altBack: dónde estaba el usuario al empezar a buscar otra versión (para «Volver») // ytDone: la búsqueda de ytQuery ya terminó; // ytHidden: resultados escondidos por estar ya en tu música; // altFor: canción a la que se le busca otra versión (para "Reemplazar")
 let queue = [], cur = -1, queueLabel = "", player = null, ready = false, playing = false, shuffle = store.get("np-shuffle") === "1";
 
@@ -855,6 +861,7 @@ onAuthStateChanged(auth, u => {
     else flash("No se pudieron cargar los datos (" + e.code + "). Revisa tu conexión.");
   };
   unsub.push(heardSync(u)); // lo ya escuchado (Sin repetir), por cuenta
+  unsub.push(escSync(u)); // cuántas veces sonó cada canción («Lo nuestro»), de las dos cuentas
   unsub.push(onSnapshot(doc(db, "catalog", "main"), s => {
     catLoaded = true; if (!s.metadata.fromCache){ catServer = true; setTimeout(() => autoBackup(u), 4000); accessSync(u); }
     const v = s.exists() ? s.data() : null;
@@ -1068,13 +1075,62 @@ function allSongs(){
   }
   return CAT.all.concat(extra, fileSongs());
 }
-const openPl = () => mis.find(p => p.id === openId) || null;
+/* ---------- Popularidad: vistas, «me gusta», fecha y géneros de cada video de YouTube ----------
+   Se piden para las canciones que se ven en pantalla (1 unidad de cuota por cada 50) y se guardan una semana en este aparato
+   (np-pop). La búsqueda de YouTube, la radio y los estrenos las dejan de paso, sin gastar más. */
+var POP_TTL = 7 * 86400e3, POP_MAX = 4000, popSaveT = 0, popPaintT = 0, popQ = [], popRun = null;
+var POP = (() => { try { return new Map(Object.entries(JSON.parse(store.get("np-pop") || "{}"))); } catch { return new Map(); } })();
+const popTried = new Set(); // videos ya pedidos en esta sesión (aunque YouTube no los diera): no se piden otra vez
+const popOf = x => (x && x.y && POP.get(x.y)) || null;
+function popSave(){
+  clearTimeout(popSaveT);
+  popSaveT = setTimeout(() => {
+    if (POP.size > POP_MAX) [...POP.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, POP.size - POP_MAX).forEach(([y]) => POP.delete(y));
+    store.set("np-pop", JSON.stringify(Object.fromEntries(POP)));
+  }, 1500);
+}
+function popPut(it){ // un video tal como lo da la API, pedido con statistics, snippet y topicDetails
+  const urls = it.topicDetails?.topicCategories || [];
+  const e = {v: +it.statistics?.viewCount || 0, l: +it.statistics?.likeCount || 0, p: Date.parse(it.snippet?.publishedAt || "") || 0, g: topicCodes(urls), m: urls.some(u => /music/i.test(u)) ? 1 : 0, at: Date.now()};
+  POP.set(it.id, e); popSave(); return e;
+}
+// Pide (50 por vez) los datos que faltan o tienen más de una semana de los videos de `list`. Devuelve cuándo termina.
+function popWant(list, max = 200){
+  if (!CFG.youtubeKey || offline() || jzGuest) return Promise.resolve();
+  const now = Date.now(); let n = 0;
+  for (const x of list){
+    const y = x && x.y; if (!y || popTried.has(y) || now - (POP.get(y)?.at || 0) < POP_TTL) continue;
+    popTried.add(y); popQ.push(y); if (++n >= max) break;
+  }
+  if (!popRun && popQ.length) popRun = (async () => {
+    let got = 0;
+    try {
+      while (popQ.length){
+        const b = popQ.splice(0, 50);
+        try {
+          const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,topicDetails&id=" + b.join(",") + "&key=" + CFG.youtubeKey);
+          const d = await r.json(); if (!r.ok) throw new Error(d.error?.errors?.[0]?.reason || r.status);
+          for (const it of d.items || []){ popPut(it); got++; }
+        } catch (e) { log("vistas: no se pudieron pedir (" + e.message + ")"); popQ = []; }
+      }
+    } finally { popRun = null; if (got) popPaint(); }
+  })();
+  return popRun || Promise.resolve();
+}
+function popPaint(){ clearTimeout(popPaintT); popPaintT = setTimeout(() => { if (drag || songEdit) return; renderList(); renderYt(); }, 300); }
+/* ---------- Listas que se arman solas (arriba en Playlists): «Lo nuestro» y «Estrenos». No se guardan como playlist. ---------- */
+const VPL = {
+  __nuestro: {id: "__nuestro", name: "Lo nuestro", virtual: true, get songs(){ return ourSongs(); }},
+  __estrenos: {id: "__estrenos", name: "Estrenos", virtual: true, get songs(){ return estSongs(); }}
+};
+const plById = id => (id === "__nuestro" || id === "__estrenos" ? VPL[id] : mis.find(p => p.id === id)) || null;
+const openPl = () => plById(openId);
 function listLabel(){
   if (tab === "pls") return openPl()?.name || "";
   const pl = $("srcpl").value;
   return pl === "__nuevas" ? "Agregadas desde YouTube" : pl === "__archivo" ? "Con archivo de audio" : pl || "Todas";
 }
-const sorted = l => !sortBy ? l : l.slice().sort((x, y) => norm(x[sortBy]).localeCompare(norm(y[sortBy]), "es") || norm(x.t).localeCompare(norm(y.t), "es"));
+const sorted = l => !sortBy ? l : sortBy === "v" ? l.slice().sort((x, y) => (popOf(y)?.v || 0) - (popOf(x)?.v || 0)) : l.slice().sort((x, y) => norm(x[sortBy]).localeCompare(norm(y[sortBy]), "es") || norm(x.t).localeCompare(norm(y.t), "es"));
 function songsShown(){
   if (tab === "pls") return openPl() ? sorted(plFilter(openPl().songs, norm($("q").value.trim()))) : []; // el buscador filtra la playlist abierta
   const q = norm($("q").value.trim()), pl = $("srcpl").value;
@@ -1084,7 +1140,7 @@ const ytLabel = () => altFor ? "Versiones de " + altFor.t : "Búsqueda: " + ytQu
 const ytAll = () => altCur.concat(yres); // lo que se ve en la sección de YouTube: primero las actuales, luego las alternativas
 // Qué tipo de versión parece un resultado de YouTube: solo audio (canal Topic, «audio», «letra»…) o videoclip (video oficial, VEVO)
 function songRow(x, i, yt){ // yt: fila de un resultado de YouTube (sección bajo la lista)
-  const mine = inMis(x.k), mode = tab === "pls" ? "pl" : "all";
+  const mine = inMis(x.k), vp = tab === "pls" && openPl()?.virtual ? openId : "", mode = tab === "pls" && !vp ? "pl" : "all";
   let meta = "";
   if (x.nueva && mode === "all" && !yt) meta += '<span class="tag yt">de YouTube</span>';
   if (x.bl && !yt && !scOf(x)) meta += mode === "all" ? `<span class="tag dud" data-fix="${i}" title="YouTube bloquea este video fuera de su sitio. Toca para buscar otro">bloqueada · corregir</span>` : '<span class="tag dud">bloqueada</span>';
@@ -1097,6 +1153,14 @@ function songRow(x, i, yt){ // yt: fila de un resultado de YouTube (sección baj
   if (yaOf(x) && !yt) meta += '<span class="tag aud" title="Tiene versión solo audio">' + HP + '</span>';
   if (x.cur) meta += `<span class="tag cur">actual · ${x.cur === "audio" ? "solo audio" : "video"}</span>`;
   else if (yt){ const kd = ytKind(x); if (kd) meta += `<span class="tag kind">${kd === "audio" ? "🎧 audio" : "🎬 video"}</span>`; }
+  if (!yt && vp === "__nuestro" && OURN.get(x.k)) meta += `<span class="tag ours" title="Veces que sonó entera, sumando las dos cuentas">🔁 ${OURN.get(x.k)}</span>`;
+  const ec = !yt && vp === "__estrenos" ? ESTK.get(x.k) : null;
+  if (ec){
+    const dd = Math.max(1, Math.round((Date.now() - ec.pub) / 864e5)), rc = (ec.rc || []).map(c => TREND_RC.find(r => r[0] === c)?.[1]).filter(Boolean);
+    meta += `<span class="tag new" title="Publicado hace ${dd} ${dd === 1 ? "día" : "días"} · ${fmtViews(perDay(ec.vistas, ec.pub))} vistas por día${rc.length ? " · de lo más visto hoy en " + esc(rc.join(", ")) : ""}${ec.mix ? " · sale en el Mix de lo que escuchan" : ""}">🆕 ${dd} d · ${fmtViews(perDay(ec.vistas, ec.pub))}/día</span>`;
+  }
+  const pp = ec && !popOf(x) ? {v: ec.vistas} : popOf(x);
+  if (pp && pp.v) meta += `<span class="tag vis" title="${pp.v.toLocaleString("es")} vistas${pp.l ? " · " + pp.l.toLocaleString("es") + " me gusta" : ""} en YouTube">👁 ${fmtViews(pp.v)}</span>`;
   if (mode === "all") meta += mine.map(p => `<span class="tag mine">${esc(p.name)}</span>`).join("");
   const on = cur >= 0 && queue[cur] && queue[cur].k === x.k && queueLabel === (yt ? ytLabel() : listLabel());
   const mv = mode === "pl" && !sortBy && !$("q").value.trim() && current.length > 1 // con filtro no se reordena (dañaría el orden)
@@ -1112,7 +1176,7 @@ function songRow(x, i, yt){ // yt: fila de un resultado de YouTube (sección baj
         return altWant === "audio" ? a + v : v + a;
       })()
       + `<button type="button" class="add${mine.length ? " in" : ""}" data-add="${i}" title="Agregar a playlist" aria-label="Agregar a playlist">${mine.length ? "✓" : "＋"}</button>`
-      + (yt || String(x.k).startsWith("f:") ? "" : `<button type="button" class="add more" data-menu="${i}" title="Más opciones" aria-label="Más opciones" aria-expanded="${songMenu === x.k}">⋯</button>`
+      + (yt || x.rad || String(x.k).startsWith("f:") ? "" : `<button type="button" class="add more" data-menu="${i}" title="Más opciones" aria-label="Más opciones" aria-expanded="${songMenu === x.k}">⋯</button>`
         + (songMenu === x.k ? `<div class="pop" role="menu"><button type="button" data-act="fav" data-i="${i}">${isFav(x) ? "♥ Quitar de Favoritos" : "♡ Agregar a Favoritos"}</button><button type="button" data-act="after" data-i="${i}">▶ Reproducir después</button><button type="button" data-act="fix" data-i="${i}">${x.y ? "🎬 Cambiar video" : "🎬 Buscar video"}</button><button type="button" data-act="fixaud" data-i="${i}">${yaOf(x) ? "🎧 Cambiar audio" : "🎧 Buscar audio"}</button><button type="button" data-act="paste" data-i="${i}">${scOf(x) ? "Pegar enlace (YouTube o cambiar SoundCloud)" : "Pegar enlace de YouTube o SoundCloud"}</button>${x.e === "dudoso" ? `<button type="button" data-act="ok" data-i="${i}">Está bien así (quitar «dudosa»)</button>` : ""}<button type="button" data-act="file" data-i="${i}">${file ? "♪ Cambiar archivo de audio" : "♪ Poner archivo de audio"}</button>${file ? `<button type="button" data-act="unfile" data-i="${i}">Quitar el archivo de audio</button>` : ""}<button type="button" data-act="edit" data-i="${i}">Editar título y artista</button></div>` : ""));
   return `<div class="row${hasSrc(x) ? "" : " dis"}${on ? " on" : ""}${picked && sel.has(x.k) ? " sel" : ""}" role="listitem" data-k="${esc(String(x.k))}">${picked ? '<span class="ck" aria-hidden="true"></span>' : ""}<button type="button" class="play" data-i="${i}"><span class="th">${thumb(x.y) || '<span aria-hidden="true">♪</span>'}${x.n ? `<span class="n">${x.n}</span>` : ""}${on ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}</span><span class="t"><b>${esc(x.t)}</b><span>${esc(x.a)}</span></span><span class="meta">${meta}</span></button>${btn}</div>`;
 }
@@ -1129,6 +1193,7 @@ function renderList(){
   $("note").hidden = tab !== "all";
   $("sort").hidden = !(tab === "all" || (tab === "pls" && openPl()));
   $("selbtn").hidden = $("sort").hidden; selBar();
+  if (showList) popWant(sortBy === "v" ? current : current.slice(0, shown), sortBy === "v" ? 3000 : 200); // vistas de lo que se ve (para «Más vistas», de todas)
   if (fk !== undefined){
     const row = [...$("list").querySelectorAll(".row[data-k]")].find(el => el.dataset.k === fk);
     const ctl = row && row.querySelectorAll("button, input, select");
@@ -1139,7 +1204,7 @@ function renderList(){
 function selBar(){
   document.body.classList.toggle("selecting", !!sel); $("selbtn").setAttribute("aria-pressed", !!sel);
   $("selbar").hidden = !sel; if (!sel) return;
-  const n = sel.size, all = current.length && current.every(x => sel.has(x.k)), inPl = tab === "pls" && openPl();
+  const n = sel.size, all = current.length && current.every(x => sel.has(x.k)), inPl = tab === "pls" && openPl() && !openPl().virtual;
   $("sel-n").textContent = n ? n + (n === 1 ? " seleccionada" : " seleccionadas") : "Toca las canciones que quieras " + (inPl ? "agregar o quitar" : "agregar");
   $("sel-all").textContent = all ? "Ninguna" : "Todas" + (current.length ? " (" + current.length + ")" : "");
   $("sel-add").disabled = !n;
@@ -1832,7 +1897,7 @@ function setMedia(x){
       lockPauseAt = Date.now(); btWatch();
     });
     try { ms.setActionHandler("stop", () => log("lock: stop (no hago nada)")); } catch {} // solo para ver en el registro qué manda el casco
-    ms.setActionHandler("nexttrack", () => { log("lock: siguiente"); step(1); });
+    ms.setActionHandler("nexttrack", () => { log("lock: siguiente"); noteSkip(); step(1); });
     ms.setActionHandler("previoustrack", () => { log("lock: anterior"); step(-1); });
     // Solo "seekto" (barra de avance). Con seekforward/seekbackward el iPhone cambiaría ⏮ ⏭ por saltos de 10 s.
     try { ms.setActionHandler("seekto", fileFor(x) ? e => { au.currentTime = Math.max(0, Math.min(au.duration || 0, e.seekTime)); updatePos(); } : e => { if (mode === "sc"){ scSeek(e.seekTime); setTimeout(updatePos, 300); } else if (ready){ player.seekTo(e.seekTime, true); setTimeout(updatePos, 300); } }); } catch {}
@@ -1925,6 +1990,7 @@ function markHeard(x){
 }
 // Lo que llega de la nube (otros dispositivos) se junta con lo de aquí: gana la fecha más reciente; un reinicio borra lo anterior.
 function heardSync(u){
+  heardFirst = false; // «Lo nuestro» arranca con el historial de ESTA cuenta: se espera su primera lectura
   heardRef = u ? doc(db, "historial", u.uid) : null;
   if (!u) return () => {};
   let first = true;
@@ -1934,7 +2000,7 @@ function heardSync(u){
     for (const j in rh) if (rh[j] > heardReset && rh[j] > (heard[j] || 0)) heard[j] = rh[j];
     const pruned = pruneHeard(); store.set("np-heard", JSON.stringify(heard)); paintHeard();
     if (first){ // primera lectura: sube lo que solo estaba aquí; si la nube tenía de más (viejas o pasadas del tope), la deja recortada
-      first = false;
+      first = false; heardFirst = true; escSeed();
       const mine = {}; for (const j in heard) if (heard[j] !== rh[j]) mine[j] = heard[j];
       if (pruned || Object.keys(rh).some(j => !(j in heard))) heardCloud({h: {...heard}, reset: heardReset}, false);
       else if (Object.keys(mine).length) heardCloud({h: mine}, true);
@@ -1969,7 +2035,7 @@ const listened = () => (listenAcc + (listenFrom ? Date.now() - listenFrom : 0)) 
 function checkHeard(){
   if (heardDone || armed || cur < 0 || !queue[cur]) return;
   const s = listened(), d = curDur();
-  if (s >= HEARD_MIN || (d > 0 && s >= d / 2)){ heardDone = true; markHeard(queue[cur]); if (queue[cur].rad) recordPlayed(queue[cur]); }
+  if (s >= HEARD_MIN || (d > 0 && s >= d / 2)){ heardDone = true; markHeard(queue[cur]); escAdd(queue[cur], "c"); if (queue[cur].rad) recordPlayed(queue[cur]); }
 }
 setInterval(checkHeard, 2000);
 function paintHeard(){
@@ -2021,7 +2087,7 @@ function load(i, opt = {}){
   checkHeard(); listenAcc = 0; listenFrom = playing ? Date.now() : 0; heardDone = false; // la que se deja: ¿alcanzó a sonar? La nueva empieza en cero
   clearTimeout(lockResumeT); // otra canción: ya no se espera para retomar la anterior
   if (!opt.auto) autoTry = 0; // otra canción o retomar a mano: se olvida el intento de arrancar sola
-  cur = i; armed = !!opt.armed; resumePos = opt.pos || 0; bgPause = 0;
+  cur = i; armed = !!opt.armed; resumePos = opt.pos || 0; bgPause = 0; escMid = !!opt.auto || resumePos > 0;
   $("nt").textContent = x.t; $("na").textContent = x.a;
   $("pos").textContent = queueLabel + " · " + (i + 1) + " de " + queue.length;
   $("ph").hidden = true; $("sub").hidden = false; $("seekrow").hidden = false;
@@ -2112,10 +2178,11 @@ function tryResume(){
   if (!s || !s.song) return;
   const src = s.src || {};
   let list = null, label = s.label || "";
-  if (src.kind === "pl"){ const p = mis.find(p => p.id === src.id); if (p){ openId = p.id; setTab("pls"); list = songsShown(); label = p.name; } }
+  if (src.kind === "pl"){ const p = plById(src.id); if (p){ openId = p.id; setTab("pls"); list = songsShown(); label = p.name; } }
   else if (src.kind === "all"){ $("srcpl").value = src.pl || ""; if ($("srcpl").selectedIndex < 0) $("srcpl").value = ""; $("q").value = src.q || ""; setTab("all"); list = songsShown(); label = listLabel(); }
   else if (src.kind === "files") list = filesList();
   if (!list || !list.some(x => x.k === s.song.k)) list = [s.song];
+  if (src.kind === "pl" && src.id === "__estrenos" && list.length === 1) setTimeout(estResume, 0);
   queueLabel = label; queueSrc = src.kind ? src : null;
   queue = onceEach(list.filter(hasSrc), list.find(x => x.k === s.song.k));
   const qi = queue.findIndex(x => x.k === s.song.k); if (qi < 0){ queue = []; return; }
@@ -2372,7 +2439,7 @@ silent.addEventListener("pause", () => {
 silent.addEventListener("play", () => { if (sysPause && Date.now() - keepAt > 1500 && !(BTD && btSeen === false)) btResume("sistema"); });
 navigator.mediaDevices?.addEventListener?.("devicechange", () => { log("cambió el dispositivo de audio"); if (BTD) btCheck("aviso"); if (!playing) btResume("bluetooth", true); });
 if (location.search.includes("debug")) window.__np = {silent, btState: () => ({BT, sysPause, playing, mode})};
-$("next").onclick = () => step(1);
+$("next").onclick = () => { noteSkip(); step(1); };
 $("prev").onclick = () => step(-1);
 $("play").onclick = () => {
   sysPause = 0; lockRelease(); autoTry = 0; bgPause = 0; if (playing) userPause();
@@ -2480,7 +2547,7 @@ document.addEventListener("keydown", e => {
   if (!$("sheet").hidden || !$("jzsheet").hidden || !$("tmenu").hidden || e.target.closest?.("[role=dialog]")) return; // con un menú o una hoja abierta las teclas son de ellos
   if (e.key === " " && e.target.tagName !== "BUTTON"){ e.preventDefault(); $("play").click(); }
   if (e.defaultPrevented || e.target.isContentEditable) return;
-  if (e.key === "ArrowRight" && !e.shiftKey) step(1); if (e.key === "ArrowLeft" && !e.shiftKey) step(-1);
+  if (e.key === "ArrowRight" && !e.shiftKey){ noteSkip(); step(1); } if (e.key === "ArrowLeft" && !e.shiftKey) step(-1);
   const k = e.key.toLowerCase();
   if (k === "m" && !e.shiftKey){ $("mute").click(); flash(muted ? "Silenciado." : "Sonido activado."); }
   else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && queue.length && !e.target.closest?.(".grip")){ // sin canción cargada las flechas siguen desplazando la página
@@ -2590,6 +2657,7 @@ function renderPls(){
   if (tab !== "pls") return;
   const op = openPl();
   if (openId && !op) openId = null;
+  if (op?.virtual){ box.innerHTML = vplHead(op); return; }
   if (op){
     const has = playable(op);
     box.innerHTML = `<div class="plhead">${coverHTML(op)}<div class="info"><h2>${esc(op.name)}</h2>
@@ -2618,6 +2686,7 @@ function renderPls(){
       <div class="acts">${playable(p) ? `<button class="ic play-b" type="button" data-act="playp" data-id="${p.id}" aria-label="Reproducir" title="Reproducir">▶</button>` : ""}
         <button class="ic" type="button" data-act="hide" data-id="${p.id}" aria-label="${p.oculta ? "Mostrar" : "Ocultar"}" title="${p.oculta ? "Mostrar" : "Ocultar"}">${p.oculta ? EYE : EYE_OFF}</button>
         <button class="ic${ask(p) ? " ask" : ""}" type="button" data-act="delc" data-id="${p.id}" aria-label="Borrar" title="Borrar">${ask(p) ? "¿Borrar?" : "×"}</button></div></div>`).join("")}</div>`;
+  const vc = vplCards(); if (vc) items = vc + `<p class="hint vpl-h">Las de ustedes</p>` + items;
   box.innerHTML = `<div class="newbar"><div class="top-row">
       <form class="newform" id="np"><input id="np-name" placeholder="Nueva playlist: escribe un nombre" autocomplete="off" aria-label="Nombre de la nueva playlist"><button class="btn sm" type="submit">Crear</button></form>
       <div class="view"><div class="seg" role="group" aria-label="Vista"><button type="button" data-act="view" data-v="a" aria-pressed="${plView === "a"}">Portadas</button><button type="button" data-act="view" data-v="b" aria-pressed="${plView === "b"}">Lista</button></div></div></div>
@@ -2637,7 +2706,9 @@ $("pls").addEventListener("click", e => {
   if (suppressClick || e.target.closest("[data-grip]")) return;
   const b = e.target.closest("[data-act]");
   if (!b){ if (menuOpen){ menuOpen = null; confirmDel = null; refresh(); } return; }
-  const act = b.dataset.act, p = b.dataset.id ? mis.find(x => x.id === b.dataset.id) : openPl();
+  const act = b.dataset.act, p = b.dataset.id ? plById(b.dataset.id) : openPl();
+  if (act === "estfit" || act === "estall"){ estAll = act === "estall"; store.set("np-est-all", estAll ? "1" : "0"); return refresh(); }
+  if (act === "estnew"){ EST = null; estBuild(); return refresh(); }
   if (act === "up" || act === "down"){ const i = mis.filter(q => !q.oculta || showHidden).indexOf(p); movePlTo(i, i + (act === "up" ? -1 : 1)); return refresh(); } // el menú sigue abierto para mover más
   if (act === "menu"){ menuOpen = menuOpen === p.id ? null : p.id; confirmDel = null; return refresh(); }
   if (act === "view"){ plView = b.dataset.v; store.set("np-view", plView); menuOpen = null; return refresh(); }
@@ -2648,7 +2719,13 @@ $("pls").addEventListener("click", e => {
     return refresh();
   }
   confirmDel = null; menuOpen = null;
+  if ((act === "playp" || act === "playall") && p.id === "__estrenos" && !EST){
+    flash("Busco estrenos…");
+    estBuild().then(() => { const l = estSongs(); if (l.some(hasSrc)) playFrom(0, l, p.name, {kind: "pl", id: p.id}); else flash("No encontré estrenos ahora."); });
+    return;
+  }
   if (act === "playp" || act === "playall"){
+    if (p.virtual && !p.songs.some(hasSrc)) return flash("Todavía no hay canciones en «" + p.name + "».");
     playFrom(0, p.songs, p.name, {kind: "pl", id: p.id});
     return;
   }
@@ -2777,9 +2854,10 @@ async function ytApiSearch(q){
 async function musicOnly(list){
   if (!list.length) return list;
   try {
-    const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=contentDetails,topicDetails&id=" + list.map(x => x.y).join(",") + "&key=" + CFG.youtubeKey);
+    const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,topicDetails,statistics&id=" + list.map(x => x.y).join(",") + "&key=" + CFG.youtubeKey);
     const d = await r.json(); if (!r.ok) throw new Error(d.error?.message || r.status);
     const ok = new Map((d.items || []).map(it => {
+      popPut(it); // vistas y «me gusta» para las etiquetas (misma unidad de cuota)
       const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(it.contentDetails?.duration || "") || [], s = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
       return [it.id, s >= 60 && s <= 720 && (it.topicDetails?.topicCategories || []).some(u => /music/i.test(u))];
     }));
@@ -2974,6 +3052,7 @@ async function radioInfo(ids, own){
   const by = new Map((d.items || []).map(it => [it.id, it]));
   return ids.map(v => by.get(v)).filter(it => {
     if (!it) return false;
+    popPut(it);
     const secs = isoSecs(it.contentDetails?.duration);
     return it.status?.embeddable !== false && secs >= 60 && secs <= 720 && (it.topicDetails?.topicCategories || []).some(u => /music/i.test(u));
   }).map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id, k: "yt:" + it.id, rad: 1, vistas: +it.statistics?.viewCount || 0}))
@@ -3036,6 +3115,202 @@ function radioFill(){
 }
 let pendingFix = null;  // {k, id}: candidato que está cargando
 const AUTO_MAX = 3;
+/* ---------- ⭐ «Lo nuestro»: cuántas veces sonó cada canción ----------
+   Cada cuenta guarda lo suyo en escuchas/<uid> (c: veces que sonó, s: veces que la saltaste) y la lista junta las dos.
+   Suma 1 cuando la canción sonó de verdad (30 s o la mitad, lo mismo que «ya escuchada»), venga de una playlist, de la
+   búsqueda de YouTube, de la radio o de Estrenos; cuenta una saltada cuando tocas Siguiente entre los 3 y los 30 s (resta
+   media). La primera vez arranca con lo ya escuchado de los últimos 60 días (1 vez cada una). Las de una sola vez que ya no
+   están en lo escuchado de 60 días se borran cuando hay más de 2500, para que el documento no crezca sin fin. */
+var escMid = false; // la canción actual se cargó para seguir donde iba (no la empezaste tú)
+var ESC = new Map(), escRef = null, escFirst = false, heardFirst = false, escSeeded = false, ourMemo = null, ourAt = 0;
+const OURN = new Map(); // clave de la canción → veces que sonó (para la etiqueta 🔁)
+const ESC_MAX = 2500;
+function escSync(u){
+  escRef = u ? doc(db, "escuchas", u.uid) : null; ESC = new Map(); escFirst = false; escSeeded = false; ourMemo = null;
+  if (!u) return () => {};
+  return onSnapshot(collection(db, "escuchas"), {includeMetadataChanges: true}, s => {
+    ESC = new Map(s.docs.map(d => [d.id, d.data()])); ourMemo = null;
+    if (!s.metadata.fromCache){ escFirst = true; escSeed(); } // solo con lo del servidor: con la copia local podría pisar cuentas
+    const typing = document.activeElement?.matches?.("#pls input, #list input");
+    if (s.docChanges().length && tab === "pls" && !drag && !songEdit && !typing){ if (!openId) renderPls(); else if (openId === "__nuestro"){ renderPls(); renderList(); } }
+  }, e => log("lo nuestro: no se pudo leer (" + (e.code || e.message) + ")"));
+}
+// Arranque y poda en una transacción: se lee el documento del servidor y se escribe solo lo que falta (si otro aparato de la
+// misma cuenta suma mientras tanto, se vuelve a leer); nunca se escribe un mapa vacío (con merge reemplazaría el campo entero).
+function escSeed(){
+  if (escSeeded || !escFirst || !heardFirst || !escRef || jzGuest) return;
+  const mine = ESC.get(escRef.id) || {};
+  if (mine.seed && Object.keys(mine.c || {}).length <= ESC_MAX){ escSeeded = true; return; }
+  escSeeded = true;
+  const ref = escRef, hk = {...heard};
+  runTransaction(db, async tx => {
+    const s = await tx.get(ref), d = s.exists() ? s.data() : {}, had = d.c || {}, w = {};
+    let n = 0;
+    if (!d.seed){ // primera vez: lo ya escuchado de 60 días cuenta 1 (lo que ya tiene número se deja)
+      const c = {}; for (const k in hk) if (!(k in had)){ c[k] = 1; n++; }
+      w.seed = Date.now(); if (n) w.c = c;
+    } else if (Object.keys(had).length > ESC_MAX){ // poda: las de una sola vez que ya no están en lo escuchado de 60 días
+      const c = {}, sk = {}; for (const k in had) if (had[k] <= 1 && !hk[k]){ c[k] = deleteField(); n++; if (d.s && k in d.s) sk[k] = deleteField(); }
+      if (n){ w.c = c; if (Object.keys(sk).length) w.s = sk; }
+    }
+    if (Object.keys(w).length) tx.set(ref, w, {merge: true});
+    return {seed: !!w.seed, n};
+  }).then(r => { if (r.seed || r.n) log(r.seed ? "lo nuestro: empecé con " + r.n + " ya escuchadas" : "lo nuestro: quité " + r.n + " de una sola vez"); })
+    .catch(e => { escSeeded = false; log("lo nuestro: no se guardó el arranque (" + (e.code || e.message) + ")"); });
+}
+function escAdd(x, f){ // f: "c" sonó, "s" saltada
+  const k = hkey(x); if (!k || !escRef || jzGuest) return;
+  if (f === "c"){ // retomada a mitad (al volver a abrir, al pasar a archivo o SoundCloud): si ya se contó hace poco, no suma otra vez
+    let l = null; try { l = JSON.parse(store.get("np-esc-last") || "null"); } catch {}
+    if (escMid && l && l.k === k && Date.now() - l.t < 6 * 3600e3) return;
+    store.set("np-esc-last", JSON.stringify({k, t: Date.now()}));
+  }
+  setDoc(escRef, {[f]: {[k]: increment(1)}}, {merge: true}).catch(e => log("lo nuestro: no se guardó (" + (e.code || e.message) + ")"));
+}
+function noteSkip(){ // tocaste Siguiente: si la canción sonó entre 3 y 30 s, cuenta como saltada
+  checkHeard();
+  if (cur < 0 || !queue[cur] || armed || heardDone || (JZ && JZ.on)) return;
+  const s = listened(); if (s >= 3 && s < HEARD_MIN){ escAdd(queue[cur], "s"); log("saltada: " + queue[cur].t); }
+}
+function songByKey(){ const m = new Map(); for (const s of allSongs().concat(CAT.rep || [], mis.flatMap(p => p.songs))) if (s.k && !m.has(s.k)) m.set(s.k, s); return m; }
+function ourSongs(){
+  const now = Date.now(); if (ourMemo && now - ourAt < 3000) return ourMemo;
+  const byK = songByKey(), canon = k => { const s = byK.get(k); return s ? keysOf(s).slice().sort()[0] : null; };
+  const out = []; OURN.clear();
+  for (const e of ourTop([...ESC.values()], canon, 150)){
+    const s = e.keys.map(k => byK.get(k)).find(s => s && hasSrc(s)); if (!s) continue;
+    OURN.set(s.k, e.plays); out.push(s);
+  }
+  ourMemo = uniqueSongs(out).slice(0, 100); ourAt = now;
+  return ourMemo;
+}
+/* ---------- 🔥 Estrenos: temas nuevos con muchas vistas, del género que están escuchando ----------
+   Dos fuentes, sin búsquedas (cada búsqueda cuesta 100): lo más visto de música hoy en Panamá, Venezuela y Colombia (1 unidad
+   por país, una vez al día en este aparato: np-trend) y el «Mix» de YouTube de las 2 últimas canciones que sonaron (la sonda
+   lo carga sin sonar; 1 unidad cada uno). Quedan los publicados hace 60 días o menos con muchas vistas para su edad
+   (freshList), primero los de más vistas por día. «Del género» deja los que encajan con los géneros que YouTube le pone a
+   lo que sonó en las últimas 2 horas en este aparato (si no sonó nada: a lo más escuchado de «Lo nuestro»); los del Mix
+   siempre encajan. Se ponen como las de la radio (rad: 1): si YouTube bloquea una, sigue la próxima sin gastar cuota, y
+   quedan en Todas solo si de verdad la escuchas. */
+const TREND_RC = [["PA", "Panamá"], ["VE", "Venezuela"], ["CO", "Colombia"]];
+var TREND = (() => { try { return JSON.parse(store.get("np-trend") || "null"); } catch { return null; } })();
+var EST = null, estBusy = null, estAll = store.get("np-est-all") === "1";
+const MIXF = new Map(), ESTK = new Map(); // MIXF: video → estrenos de su Mix (esta sesión); ESTK: clave → datos del estreno (etiquetas)
+const vidOf = s => s.y || yaOf(s);
+function estItem(it){ // video de la API → candidato (null si no es una canción que se pueda poner aquí)
+  const e = popPut(it), secs = isoSecs(it.contentDetails?.duration);
+  if (it.status?.embeddable === false || !e.m || secs < 60 || secs > 720) return null;
+  const c = {t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle).replace(/ - Topic$/, ""), y: it.id, k: "yt:" + it.id, rad: 1, vistas: e.v, pub: e.p, g: e.g};
+  return musicRank(c) >= 0 ? c : null;
+}
+async function trendLoad(){
+  const day = dayId();
+  if (TREND && TREND.day === day && TREND.items?.length) return TREND.items;
+  const by = new Map();
+  for (const [rc] of TREND_RC){
+    try {
+      const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,topicDetails,statistics&chart=mostPopular&videoCategoryId=10&maxResults=50&regionCode=" + rc + "&key=" + CFG.youtubeKey);
+      const d = await r.json(); if (!r.ok) throw new Error(d.error?.errors?.[0]?.reason || r.status);
+      for (const it of d.items || []){ const c = estItem(it); if (!c) continue; const o = by.get(c.y); if (o) o.rc.push(rc); else by.set(c.y, {...c, rc: [rc]}); }
+    } catch (e) { log("estrenos " + rc + ": " + e.message); }
+  }
+  if (!by.size) return TREND?.items || [];
+  TREND = {day, items: [...by.values()]}; store.set("np-trend", JSON.stringify(TREND));
+  return TREND.items;
+}
+async function mixFresh(y){
+  if (MIXF.has(y)) return MIXF.get(y);
+  const ids = (await mixIds(y)).filter(v => v !== y && !BAD.has(v)).slice(0, 50);
+  let out = [];
+  if (ids.length){
+    const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,topicDetails,statistics&id=" + ids.join(",") + "&key=" + CFG.youtubeKey);
+    const d = await r.json(); if (!r.ok) throw new Error(d.error?.errors?.[0]?.reason || r.status);
+    out = (d.items || []).map(estItem).filter(Boolean).map(c => ({...c, mix: y}));
+  }
+  log("estrenos: Mix de " + y + ": " + ids.length + " videos, " + freshList(out).length + " nuevos con muchas vistas");
+  if (ids.length) MIXF.set(y, out); // si la sonda no trajo la lista, se vuelve a pedir la próxima vez
+  return out;
+}
+function estSeeds(){ // lo que sonó aquí en las últimas 2 horas (lo que suena primero); si no hay, lo más escuchado de «Lo nuestro»
+  const byK = songByKey(), out = [], now = Date.now();
+  const add = s => { if (s && vidOf(s) && !out.some(o => o.k === s.k)) out.push(s); };
+  if (cur >= 0) add(queue[cur]);
+  for (const [k] of Object.entries(hist).filter(([, t]) => now - t < NOREP_MS).sort((a, b) => b[1] - a[1])) add(byK.get(k) || queue.find(q => q.k === k));
+  return out.length ? {now: true, list: out.slice(0, 15)} : {now: false, list: ourSongs().filter(vidOf).slice(0, 15)};
+}
+function estBuild(){
+  if (estBusy) return estBusy;
+  if (!CFG.youtubeKey || offline()){ EST = {err: CFG.youtubeKey ? "Sin conexión." : "Falta la clave de YouTube.", list: [], prof: {}, at: Date.now()}; return Promise.resolve(); }
+  const run = async () => {
+    const seeds = estSeeds();
+    await popWant(seeds.list.map(s => ({y: vidOf(s)})));
+    const prof = genreProfile(seeds.list.map(s => POP.get(vidOf(s))?.g));
+    const by = new Map();
+    for (const c of await trendLoad()) by.set(c.y, {...c, rc: (c.rc || []).slice()});
+    for (const s of seeds.list.slice(0, 2)){
+      try { for (const c of await mixFresh(vidOf(s))){ const o = by.get(c.y); if (o) o.mix = c.mix; else by.set(c.y, c); } }
+      catch (e) { log("estrenos: Mix de «" + s.t + "» no (" + e.message + ")"); }
+    }
+    const own = new Map(); for (const s of allSongs()) if (hasSrc(s)) for (const i of songIds(s)) if (!own.has(i)) own.set(i, s);
+    const list = freshList([...by.values()].filter(c => !BAD.has(c.y))).map(c => ({c, s: songIds(c).map(i => own.get(i)).find(Boolean) || c, fit: c.mix ? 1 : genreFit(prof, c.g)}));
+    ESTK.clear(); for (const e of list) ESTK.set(e.s.k, e.c);
+    EST = {list, prof, now: seeds.now, at: Date.now()};
+    log("estrenos: " + list.length + " (" + list.filter(e => e.fit >= GENRE_FIT).length + " del género del momento: " + genreNow(prof).join(", ") + ")");
+  };
+  estBusy = run().catch(e => { log("estrenos: " + e.message); EST = {err: "No pude traer los estrenos (" + e.message + ").", list: [], prof: {}, at: Date.now()}; })
+    .finally(() => { estBusy = null; if (tab === "pls" && (openId === "__estrenos" || !openId)) refresh(); });
+  return estBusy;
+}
+// Al volver a abrir en Estrenos la lista todavía no está: suena la canción donde ibas y, cuando la lista se arma, se suma a la cola
+function estResume(){
+  estBuild().then(() => {
+    if (queueSrc?.id !== "__estrenos" || queue.length !== 1 || cur < 0) return;
+    const x = queue[cur], add = estSongs().filter(s => hasSrc(s) && s.k !== x.k && !sameSong(s, x));
+    if (!add.length) return;
+    queue.push(...add); twins = null; orderIdx = order(cur); at = 0; pinNext = -1;
+    $("pos").textContent = queueLabel + " · " + (cur + 1) + " de " + queue.length;
+    cued = null; fixNext(); precue(); renderNext();
+    log("al abrir: Estrenos vuelve a la cola (" + add.length + ")");
+  });
+}
+function estSongs(){
+  if (!EST) return [];
+  const all = estAll || !Object.keys(EST.prof || {}).length; // sin géneros de referencia no se filtra
+  return EST.list.filter(e => all || e.fit >= GENRE_FIT).map(e => e.s);
+}
+function vplHead(op){
+  const list = op.songs, play = list.some(hasSrc) ? `<button class="btn sm primary" type="button" data-act="playall">▶ Reproducir</button>` : "";
+  const n = list.length ? list.length + (list.length === 1 ? " canción" : " canciones") + " · " : "";
+  if (op.id === "__nuestro") return `<div class="plhead">${coverHTML(op)}<div class="info"><h2>Lo nuestro</h2>
+      <p class="msg" style="margin:0">${n}lo que más han escuchado los dos, venga de donde venga: playlists, búsquedas de YouTube, radio y estrenos. Se arma sola: cada vez que una suena entera suma; si la saltas antes de 30 s, resta.</p>
+      <div class="ctrls">${play}</div></div></div>
+    ${list.length ? "" : `<div class="empty"><b>${escFirst ? "Todavía no hay nada" : "Cargando…"}</b>Aquí aparece lo que suene de verdad (30 segundos o más).</div>`}`;
+  if ((!EST || (EST.err && !offline() && Date.now() - EST.at > 30000)) && !estBusy) estBuild(); // un fallo se reintenta solo
+  const gs = genreNow(EST?.prof || {}).map(c => GENRE_NAME[c]).filter(Boolean);
+  const nAll = EST ? EST.list.length : 0, nFit = EST ? EST.list.filter(e => e.fit >= GENRE_FIT).length : 0;
+  return `<div class="plhead">${coverHTML(op)}<div class="info"><h2>Estrenos</h2>
+      <p class="msg" style="margin:0">${n}temas de los últimos 60 días con muchas vistas: lo más visto hoy en Panamá, Venezuela y Colombia, y lo nuevo en los Mix de lo que están escuchando. Primero lo que más vistas suma por día.</p>
+      ${gs.length ? `<p class="genre-now">${EST.now ? "Ahora suena" : "Lo de ustedes"}: ${gs.map(g => `<span class="tag kind">${esc(g)}</span>`).join("")}</p>` : ""}
+      <div class="ctrls">${play}
+        ${EST && gs.length ? `<div class="seg" role="group" aria-label="Qué estrenos"><button type="button" data-act="estfit" aria-pressed="${!estAll}">Del género<small>${nFit}</small></button><button type="button" data-act="estall" aria-pressed="${estAll}">Todos<small>${nAll}</small></button></div>` : ""}
+        <button class="btn sm" type="button" data-act="estnew"${estBusy ? " disabled" : ""}>${estBusy ? "Buscando…" : "↻ Actualizar"}</button></div></div></div>
+    ${estBusy && !list.length ? `<div class="empty"><b>Buscando estrenos…</b>Unos segundos.</div>`
+      : EST?.err ? `<div class="empty"><b>No hay estrenos</b>${esc(EST.err)}</div>`
+      : EST && !list.length ? `<div class="empty"><b>Nada nuevo por ahora</b>${nAll ? "Toca «Todos» para ver los de otros géneros." : "Vuelve a intentar más tarde."}</div>` : ""}`;
+}
+function vplCards(){
+  if (!loaded || jzGuest) return "";
+  const ps = [VPL.__nuestro, VPL.__estrenos];
+  const sub = p => p.id === "__nuestro" ? (p.songs.length ? p.songs.length + (p.songs.length === 1 ? " canción" : " canciones") + " · lo que más escuchan" : "Lo que más escuchan los dos") : "Nuevos con muchas vistas";
+  const nm = p => (p.id === "__nuestro" ? "⭐ " : "🔥 ") + p.name;
+  const pb = p => playable(p) || p.id === "__estrenos";
+  const head = `<p class="hint vpl-h">Se arman solas</p>`;
+  if (plView === "a") return head + `<div class="pa-grid vpl">${ps.map(p => `<div class="pa"><div class="art"><button class="cv" type="button" data-act="open" data-id="${p.id}" aria-label="Ver ${esc(p.name)}">${coverHTML(p)}</button>
+      ${pb(p) ? `<button class="ic play-b pb" type="button" data-act="playp" data-id="${p.id}" aria-label="Reproducir ${esc(p.name)}">▶</button>` : ""}</div>
+      <span class="nm">${esc(nm(p))}</span><small>${esc(sub(p))}</small></div>`).join("")}</div>`;
+  return head + `<div class="pb-list vpl">${ps.map(p => `<div class="pb-row"><button class="rowmain" type="button" data-act="open" data-id="${p.id}">${coverHTML(p)}<span><span class="nm">${esc(nm(p))}</span><span class="sb">${esc(sub(p))}</span></span></button>
+      <div class="acts">${pb(p) ? `<button class="ic play-b" type="button" data-act="playp" data-id="${p.id}" aria-label="Reproducir ${esc(p.name)}" title="Reproducir">▶</button>` : ""}</div></div>`).join("")}</div>`;
+}
 async function autoSearch(x, q, a){
   const r = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=50&q=" + encodeURIComponent(q) + "&key=" + CFG.youtubeKey);
   const d = await r.json();
@@ -3556,7 +3831,7 @@ $("sort").addEventListener("change", () => { sortBy = $("sort").value; store.set
 $("sf").addEventListener("submit", e => { e.preventDefault(); if (qOwner){ if (matchMedia("(max-width:640px)").matches) $("q").blur(); return; } if (tab === "all"){ if (matchMedia("(max-width:640px)").matches) $("q").blur(); ytSearch($("q").value); } });
 setTab("all");
 loadFiles();
-if (EMU) window.__npt = {get uid(){ return auth.currentUser?.uid; }, get loaded(){ return loaded && catLoaded; }, get mis(){ return mis; }, get CAT(){ return CAT; }, toggleSong, addMany, removeMany, moveSongTo, renameSong, markOk, saveSc, noteSinrep, attachFile, detachFile, playFrom, get mode(){ return mode; }, au, get queue(){ return queue; }, get cur(){ return cur; }, get order(){ return orderIdx.slice(at).concat(orderIdx.slice(0, at)).map(n => queue[n]); }, endTrack, ytErr: code => { const x = queue[cur]; loadedId = vid(x); ytError(code); }, autoBackup: () => { bkDone = false; return autoBackup(auth.currentUser); }, chains};
+if (EMU) window.__npt = {get uid(){ return auth.currentUser?.uid; }, get loaded(){ return loaded && catLoaded; }, get mis(){ return mis; }, get CAT(){ return CAT; }, toggleSong, addMany, removeMany, moveSongTo, renameSong, markOk, saveSc, noteSinrep, attachFile, detachFile, playFrom, get mode(){ return mode; }, au, get queue(){ return queue; }, get cur(){ return cur; }, get order(){ return orderIdx.slice(at).concat(orderIdx.slice(0, at)).map(n => queue[n]); }, endTrack, ytErr: code => { const x = queue[cur]; loadedId = vid(x); ytError(code); }, autoBackup: () => { bkDone = false; return autoBackup(auth.currentUser); }, chains, escAdd, get ESC(){ return ESC; }, ourSongs, estBuild, get EST(){ return EST; }, POP, get escRef(){ return escRef?.path; }};
 /* ---------- Sin conexión ---------- */
 function paintNet(){ $("net").hidden = !offline(); $("net").textContent = "Sin conexión · tus cambios se suben solos al volver la señal"; }
 addEventListener("offline", () => { paintNet(); log("sin conexión"); });

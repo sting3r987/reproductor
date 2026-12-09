@@ -377,3 +377,53 @@ export function loginHelp(code, env){
   ] : ["Permite las ventanas emergentes de esta página (en Brave: Ajustes › Shields y privacidad).", "Vuelve a tocar «Entrar con Google»."];
   return head + "\n" + steps.map((s, i) => (i + 1) + ". " + s).join("\n") + "\nSi no entra, manda captura de esto: " + code + " · " + env.label;
 }
+
+/* ---------- Popularidad, estrenos, género del momento y «Lo nuestro» ---------- */
+// Géneros que YouTube le pone a cada video (topicDetails: enlaces de Wikipedia) → código corto. «Music» solo dice que es música.
+export const GENRES = {Hip_hop_music: "hip", Music_of_Latin_America: "lat", Pop_music: "pop", Electronic_music: "ele", Reggae: "reg", Christian_music: "cri", Rock_music: "roc", Rhythm_and_blues: "rnb", Soul_music: "sou", Music_of_Asia: "asi", Country_music: "cou", Jazz: "jaz", Classical_music: "cla", Independent_music: "ind"};
+export const GENRE_NAME = {hip: "Urbano", lat: "Latina", pop: "Pop", ele: "Electrónica", reg: "Reggae", cri: "Cristiana", roc: "Rock", rnb: "R&B", sou: "Soul", asi: "Asiática", cou: "Country", jaz: "Jazz", cla: "Clásica", ind: "Indie"};
+export const topicCodes = urls => [...new Set((urls || []).map(u => GENRES[String(u).split("/").pop()]).filter(Boolean))];
+// Perfil del momento: qué parte de las canciones recientes tiene cada género (0 a 1). Las que no tienen géneros no cuentan.
+export function genreProfile(lists){
+  const ok = lists.filter(g => g && g.length), p = {};
+  for (const g of ok) for (const c of g) p[c] = (p[c] || 0) + 1 / ok.length;
+  return p;
+}
+export const GENRE_DOM = 0.75, GENRE_FIT = 0.45;
+// ¿Cuánto encaja un video (géneros g) con el perfil? 0 a 1. Si le falta un género que tienen casi todas las recientes
+// (por ejemplo «Urbano» cuando suena reguetón), 0: así un vallenato no pasa por «Latina».
+export function genreFit(p, g){
+  if (!g || !g.length) return 0;
+  for (const c in p) if (p[c] >= GENRE_DOM && !g.includes(c)) return 0;
+  return g.reduce((s, c) => s + (p[c] || 0), 0) / g.length;
+}
+export const genreNow = (p, min = 0.5) => Object.keys(p).filter(c => p[c] >= min).sort((a, b) => p[b] - p[a]);
+// Estrenos: publicados hace 60 días o menos, con 300 mil vistas o más y 30 mil o más por día; primero los de más vistas por día
+export const FRESH_DAYS = 60, FRESH_MIN = 3e5, FRESH_VPD = 3e4;
+export const perDay = (v, pub, now = Date.now()) => (v || 0) / Math.max(1, (now - pub) / 864e5);
+export function freshList(list, now = Date.now()){
+  return list.filter(c => c.pub && now - c.pub <= FRESH_DAYS * 864e5 && (c.vistas || 0) >= FRESH_MIN && perDay(c.vistas, c.pub, now) >= FRESH_VPD)
+    .sort((a, b) => perDay(b.vistas, b.pub, now) - perDay(a.vistas, a.pub, now));
+}
+// 1234 → "1234"; 350000 → "350 mil"; 1500000 → "1,5 M"; 12000000 → "12 M"; 2345000000 → "2.345 M"
+export function fmtViews(n){
+  n = Math.max(0, +n || 0);
+  const r = (x, dec) => (dec && x < 10 ? (Math.round(x * 10) / 10).toString() : String(Math.round(x))).replace(".", ",");
+  if (Math.round(n / 1e6) >= 1000) return String(Math.round(n / 1e6)).replace(/\B(?=(\d{3})+$)/g, ".") + " M";
+  if (Math.round(n / 1e3) >= 1000) return r(n / 1e6, true) + " M"; // 999.600 ya es «1 M», no «1000 mil»
+  if (n >= 1e3) return r(n / 1e3, false) + " mil";
+  return String(Math.round(n));
+}
+// «Lo nuestro»: junta lo que contó cada cuenta. docs: [{c: {clave: veces que sonó}, s: {clave: veces saltada}, u: {clave: última vez}}].
+// canon(clave) → clave común de la misma canción (null: canción que ya no está). Saltar resta media. Más puntaje primero.
+export function ourTop(docs, canon = k => k, max = 100){
+  const m = new Map();
+  for (const d of docs) for (const [f, key] of [["c", "plays"], ["s", "skips"]]) for (const k in (d && d[f]) || {}){
+    const c = canon(k); if (!c) continue;
+    const e = m.get(c) || {k: c, keys: [], plays: 0, skips: 0, last: 0};
+    if (!e.keys.includes(k)) e.keys.push(k);
+    e[key] += Math.max(0, +d[f][k] || 0); e.last = Math.max(e.last, +(d.u && d.u[k]) || 0); m.set(c, e);
+  }
+  return [...m.values()].map(e => ({...e, score: e.plays - e.skips / 2})).filter(e => e.plays > 0 && e.score > 0)
+    .sort((a, b) => b.score - a.score || b.last - a.last).slice(0, max);
+}

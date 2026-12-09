@@ -312,3 +312,59 @@ test("la vuelta: una canción sola no la cierra y tiene tope", () => {
   assert.equal(Object.keys(v).length, L.VUELTA_MAX);
   assert.ok(!v.k0 && v.nueva);
 });
+
+test("géneros de YouTube: códigos, perfil y si encaja", () => {
+  const W = "https://en.wikipedia.org/wiki/";
+  assert.deepEqual(L.topicCodes([W + "Music", W + "Hip_hop_music", W + "Music_of_Latin_America", W + "Hip_hop_music"]), ["hip", "lat"]);
+  assert.deepEqual(L.topicCodes(undefined), []);
+  const urbano = L.genreProfile([["hip", "lat", "pop"], ["hip", "lat"], ["hip", "lat", "pop"], ["hip", "lat", "ele"], []]);
+  assert.equal(urbano.hip, 1); assert.equal(urbano.pop, 0.5);
+  assert.deepEqual(L.genreNow(urbano), ["hip", "lat", "pop"]);
+  assert.ok(L.genreFit(urbano, ["hip", "lat", "pop"]) >= L.GENRE_FIT);       // reguetón nuevo: sí
+  assert.ok(L.genreFit(urbano, ["cri", "hip", "lat", "pop"]) >= L.GENRE_FIT); // mal etiquetado como cristiana: igual pasa
+  assert.equal(L.genreFit(urbano, ["lat"]), 0);                               // vallenato: no (le falta lo urbano)
+  assert.ok(L.genreFit(urbano, ["asi", "pop"]) < L.GENRE_FIT);                // k-pop: no
+  assert.equal(L.genreFit(urbano, []), 0);
+  const vallenato = L.genreProfile([["lat"], ["lat"], ["lat", "pop"]]);
+  assert.ok(L.genreFit(vallenato, ["lat"]) >= L.GENRE_FIT);
+  assert.ok(L.genreFit(vallenato, ["hip", "lat", "pop"]) < L.GENRE_FIT);
+});
+
+test("estrenos: nuevos con muchas vistas para su edad, más vistas por día primero", () => {
+  const now = Date.UTC(2026, 11, 8), d = n => now - n * 864e5;
+  const l = L.freshList([
+    {y: "viejo", vistas: 9e8, pub: d(900)},
+    {y: "lento", vistas: 4e5, pub: d(50)},    // 8 mil por día: no
+    {y: "poco", vistas: 2e5, pub: d(1)},      // menos de 300 mil: no
+    {y: "a", vistas: 12e6, pub: d(6)},        // 2 M por día
+    {y: "b", vistas: 37e6, pub: d(18)},       // 2,05 M por día
+    {y: "c", vistas: 1e6, pub: d(10)},
+    {y: "sin", vistas: 5e6}
+  ], now);
+  assert.deepEqual(l.map(c => c.y), ["b", "a", "c"]);
+  assert.equal(Math.round(L.perDay(12e6, d(6), now)), 2e6);
+});
+
+test("vistas en corto", () => {
+  assert.equal(L.fmtViews(950), "950");
+  assert.equal(L.fmtViews(350400), "350 mil");
+  assert.equal(L.fmtViews(1500000), "1,5 M");
+  assert.equal(L.fmtViews(1000000), "1 M");
+  assert.equal(L.fmtViews(12345678), "12 M");
+  assert.equal(L.fmtViews(2345000000), "2.345 M");
+  assert.equal(L.fmtViews(undefined), "0");
+  assert.equal(L.fmtViews(999600), "1 M");
+  assert.equal(L.fmtViews(999999600), "1.000 M");
+  assert.equal(L.fmtViews(9960000), "10 M");
+});
+
+test("Lo nuestro: suma las dos cuentas, junta copias y lo saltado resta", () => {
+  const yo = {c: {a: 3, b: 1, "b-copia": 2, z: 5}, s: {c: 2}, u: {a: 10, b: 30}};
+  const ella = {c: {a: 2, c: 1, d: 1}, s: {d: 4, a: 1}, u: {a: 20, c: 5}};
+  const canon = k => k === "z" ? null : k === "b-copia" ? "b" : k;
+  const top = L.ourTop([yo, ella, null], canon);
+  assert.deepEqual(top.map(e => [e.k, e.plays, e.skips]), [["a", 5, 1], ["b", 3, 0]]); // c y d: saltadas más de lo que sonaron
+  assert.deepEqual(top[1].keys, ["b", "b-copia"]);
+  assert.equal(top[0].last, 20);
+  assert.equal(L.ourTop([yo], k => k, 1).length, 1);
+});

@@ -429,23 +429,25 @@ export function ourTop(docs, canon = k => k, max = 100){
 }
 
 /* ---------- Radio de una canción (botón «Radio») ----------
-   Orden «más queridas»: me gusta en proporción a las vistas, suavizado, por la raíz de lo visto.
-     tasa  = (me gusta + K·P0) / (vistas + K)     P0 = 2 % (lo normal en música), K = 20 000 vistas «de prueba»
-     nota  = tasa · log10(vistas)
+   Orden «más queridas»: me gusta en proporción a las vistas, suavizado, y muchas vistas pesan de verdad.
+     tasa  = (me gusta + K·P0) / (vistas + K)     P0 = 2 % (lo normal en música), K = 1 000 000 de vistas «de prueba»
+     nota  = √tasa · log10(vistas)²
    - La tasa suavizada evita que un video con 3 000 vistas y 300 «me gusta» (10 %) le gane a uno con 50 millones y 2 %:
      con pocas vistas pesa casi solo P0; con muchas, pesa el dato real.
-   - log10(vistas) premia tener muchas vistas sin dejar que ganen solas (10× vistas = +1 en el factor, de 5 a 9).
+   - Los éxitos de miles de millones de vistas rondan 0,5–1 % y un video de 150 mil puede tener 10 %: con la tasa sola ganaría el
+     chico. La raíz y el cuadrado lo equilibran: 100 M al 2 % (9,1) > 1 000 M al 1 % (8,1) > 1 M al 5 % (6,7) > 150 mil al 12 % (4,9).
    - Mínimo de vistas (100 000): por debajo no entran, salvo que queden menos de 8 (entonces se completa con las más vistas).
    - Si YouTube no da los «me gusta» (likes null), la tasa es P0 para todos: el orden sale solo de las vistas. */
-export const RADIO_MIN_VIEWS = 1e5, RADIO_P0 = 0.02, RADIO_K = 2e4, RADIO_POCAS = 8;
+export const RADIO_MIN_VIEWS = 1e5, RADIO_P0 = 0.02, RADIO_K = 1e6, RADIO_POCAS = 8;
 export function queridaScore(views, likes){
   const v = Math.max(0, +views || 0); if (!v) return 0;
   const l = likes == null || likes === "" || !isFinite(+likes) ? null : Math.max(0, +likes);
   const tasa = l == null ? RADIO_P0 : (l + RADIO_K * RADIO_P0) / (v + RADIO_K);
-  return tasa * Math.log10(v);
+  return Math.sqrt(tasa) * Math.log10(v) ** 2;
 }
 export function radioRank(list, min = RADIO_MIN_VIEWS, pocas = RADIO_POCAS){
-  const sc = c => queridaScore(c.vistas, c.likes), vi = c => +c.vistas || 0;
+  // entre la oficial y un video con la letra de la misma canción se prefiere la oficial (la de letra entra solo si es la que hay)
+  const sc = c => queridaScore(c.vistas, c.likes) * (/\b(letra|lyrics?)\b/.test(norm(c.t)) ? 0.8 : 1), vi = c => +c.vistas || 0;
   const ok = list.filter(c => vi(c) >= min).sort((a, b) => sc(b) - sc(a) || vi(b) - vi(a));
   if (ok.length >= pocas) return ok;
   return ok.concat(list.filter(c => vi(c) < min).sort((a, b) => vi(b) - vi(a)).slice(0, pocas - ok.length));

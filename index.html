@@ -112,7 +112,7 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:12
 #rep:disabled{opacity:.4}
 .btn.go.side.cap[aria-expanded="true"]{background:var(--accent-bg);color:var(--accent-tx,var(--accent))}
 .btn.go.side.cap svg{width:19px;height:19px}
-.btn.go.side.cap small{font-size:13px;font-weight:600;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.go.side.cap small{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .volwrap{display:grid;min-width:0}
 #volb svg{display:none}
 #volb[data-lvl="high"] .i-high,#volb[data-lvl="low"] .i-low,#volb[data-lvl="off"] .i-off{display:block}
@@ -3213,7 +3213,7 @@ async function radioGo(){
   $("pos").textContent = queueLabel + " · 1 de " + queue.length;
   saveResume(curPos()); renderList(); precue(); renderNext();
   const via = res.from === "guardada" ? "sin gastar búsquedas: estaba guardada" : res.searches ? res.searches + (res.searches === 1 ? " búsqueda" : " búsquedas") + " de YouTube" : "sin buscar: salió del Mix de YouTube";
-  flash(quotaTxt + queueLabel + ": " + picks.length + " canciones " + from + ", las más queridas primero (" + (quotaTxt ? "con lo que ya había guardado" : via) + ").");
+  flash(quotaTxt + queueLabel + ": " + picks.length + " canciones " + from + (from === "de tu música" ? " (" : ", las más queridas primero (") + (from === "de tu música" ? (quotaTxt ? "mientras tanto" : "YouTube no dio parecidas") : quotaTxt ? "con lo que ya había guardado" : via) + ").");
 }
 function radioSave(){
   if (!radioQ || jzGuest || radioQ.saved || radioQ.queue !== queue) return;

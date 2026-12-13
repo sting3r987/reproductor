@@ -381,7 +381,15 @@ test("radio: «más queridas» = me gusta suavizados por vistas, con premio a mu
   assert.ok(L.queridaScore(10e6, 400e3) > L.queridaScore(10e6, 100e3));
   // sin me gusta (null) cuenta como tasa neutra: manda solo las vistas
   assert.ok(L.queridaScore(80e6, null) > L.queridaScore(2e6, null));
+  // un éxito enorme (0,6–1 % de me gusta) no pierde contra un video chico con 12 %
+  assert.ok(L.queridaScore(8.6e9, 55e6) > L.queridaScore(150e3, 18e3));
+  assert.ok(L.queridaScore(1e9, 1e7) > L.queridaScore(1e6, 5e4));
   assert.equal(L.queridaScore(0, 5), 0);
+  // de una misma canción queda la oficial aunque la de letra tenga mejor proporción; si solo hay la de letra, entra
+  const of = {t: "Bad Bunny - Dákiti", a: "Bad Bunny", y: "o", k: "yt:o", rad: 1, vistas: 1e9, likes: 8e6}, le = {t: "Bad Bunny - Dákiti (Letra)", a: "Bad Bunny", y: "l", k: "yt:l", rad: 1, vistas: 1.1e9, likes: 12e6};
+  const sem = {t: "Efecto", a: "Bad Bunny", y: "s", k: "s"};
+  assert.deepEqual(L.radioBuild(sem, [le, of]).map(c => c.y), ["o"]);
+  assert.deepEqual(L.radioBuild(sem, [le]).map(c => c.y), ["l"]);
   assert.equal(L.queridaScore(10e6, undefined), L.queridaScore(10e6, null));
   // con «me gusta» ocultos no gana por tasa 0: una con likes ocultos no queda debajo de una con tasa normal pero pocas vistas
   assert.ok(L.queridaScore(90e6, null) > L.queridaScore(150e3, 3e3));

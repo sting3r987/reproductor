@@ -105,7 +105,7 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:12
 .btn.go.side[aria-pressed="true"]::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
 /* Fila secundaria: iconos con una palabra debajo (en el celular no hay tooltip) y volumen desplegable */
 /* Fila secundaria: tres píldoras iguales (icono + texto), mismo estilo que ⏮ ⏭; el volumen se despliega a todo el ancho debajo */
-.sub{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:8px;flex:none;width:480px;max-width:100%} /* mismo ancho que el transporte */
+.sub{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 44px;gap:8px;flex:none;width:660px;max-width:100%} /* un poco más ancho que el transporte: caben los cinco botones con su palabra */
 .btn.go.side.cap{width:auto;min-width:0;height:44px;border-radius:99px;flex-direction:row;gap:7px;padding:0 10px;background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-sm);color:var(--ink);justify-self:stretch}
 .btn.go.side.cap:hover{background:var(--surface-2)}
 #rep[aria-pressed="true"],#rep[aria-pressed="true"]:hover{background:var(--accent-bg);color:var(--accent-tx,var(--accent));border-color:transparent}
@@ -126,6 +126,11 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:12
 .seek span{flex:none;min-width:34px}
 .seek span:last-child{text-align:right}
 .upnext{width:100%;max-width:480px;display:flex;flex-direction:column;gap:6px}
+.btn.radsave{align-self:flex-start;min-height:40px;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere;border-radius:20px;line-height:1.25}
+.btn.radsave:disabled{opacity:.7;cursor:default}
+#radio[aria-busy="true"]{opacity:.65;animation:radpulse 1.1s ease-in-out infinite}
+@keyframes radpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#radio[aria-busy="true"]{animation:none}}
 #nextbtn{display:flex;align-items:center;gap:8px;width:100%;min-width:0;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;padding:5px 6px;cursor:pointer;text-align:left}
 #nextbtn:hover{background:var(--surface-2)}
 #nextbtn .qh{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
@@ -450,7 +455,7 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
 .sheet{background:var(--bg);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:84vh;overflow:auto;box-shadow:0 -10px 40px rgba(0,0,0,.3);animation:up .22s ease-out}
 .sheet::before{content:"";flex:none;width:40px;height:4px;border-radius:2px;background:var(--line-2);margin:0 auto 2px}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-@media (min-width:641px) and (max-width:860px){.player{grid-template-columns:minmax(0,220px) minmax(0,1fr)}} /* ventana mediana: video más chico para que quepan los controles */
+@media (min-width:641px) and (max-width:860px){.player{grid-template-columns:minmax(0,220px) minmax(0,1fr)} .sub .btn.go.side.cap{padding:0;gap:0;justify-content:center} .sub .btn.go.side.cap small{display:none}} /* ventana mediana: video más chico para que quepan los controles */
 @media (min-width:641px){.sheet-bg{align-items:center}.sheet{border-radius:22px;padding-top:20px}.sheet::before{display:none}}
 .sheet h3{font-family:var(--display);font-size:22px;margin:0;letter-spacing:-.01em}
 .sheet .s{margin:-8px 0 0;color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
@@ -487,7 +492,7 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
   .btn{padding:7px 12px;font-size:13px}
   /* En el celular el transporte ocupa toda una fila: ⏮ ▶ ⏭ grandes, debajo los botones pequeños */
   .transport{width:100%;min-width:0;gap:8px;grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px}
-  .sub{width:100%;flex-basis:100%;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sub{width:100%;flex-basis:100%;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}
   /* una sola fila de cuatro: solo iconos (cada botón tiene aria-label y title) */
   .btn.go.side.cap{height:44px;padding:0;gap:0;justify-content:center}
   .btn.go.side.cap small{display:none}
@@ -532,6 +537,7 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
   header.top{position:static} /* el reproductor no queda fijo: al bajar se va con la página y aparece la franja pequeña (.mini) */
   body.srch #msg{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px;padding:4px 12px;font-size:12.5px}
   body.srch #msg::before{display:inline-block;margin-right:8px;vertical-align:middle}
+  body.srch #msg.larga{white-space:normal;overflow:visible;text-overflow:clip;border-radius:14px} /* avisos largos (cuota, radio) se leen enteros */
 }
 /* Celular: franja pequeña arriba cuando el reproductor quedó fuera de la vista; al tocarla se vuelve al reproductor */
 .mini{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;animation:minidown .18s ease-out}
@@ -565,7 +571,7 @@ body.jz-on .btn.go.side.cap.vjz{background:var(--accent);color:var(--accent-ink)
 .jz-h{margin:4px 0 -4px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
 .jz-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 /* Invitado: solo el reproductor (sin la música ni las playlists del dueño) */
-body.jz-guest .tools,body.jz-guest #list,body.jz-guest #more,body.jz-guest #note,body.jz-guest #pls,body.jz-guest #filebox,body.jz-guest #imp,body.jz-guest #ytbox,body.jz-guest #addcur,body.jz-guest #alt,body.jz-guest #shuf,body.jz-guest #aud,body.jz-guest #jzbtn,body.jz-guest #rep,body.jz-guest .vbig{display:none!important}
+body.jz-guest .tools,body.jz-guest #list,body.jz-guest #more,body.jz-guest #note,body.jz-guest #pls,body.jz-guest #filebox,body.jz-guest #imp,body.jz-guest #ytbox,body.jz-guest #addcur,body.jz-guest #radio,body.jz-guest #radsave,body.jz-guest #alt,body.jz-guest #shuf,body.jz-guest #aud,body.jz-guest #jzbtn,body.jz-guest #rep,body.jz-guest .vbig{display:none!important}
 body.jz-guest .sub{grid-template-columns:minmax(0,1fr)}
 /* Solo el anfitrión controla: el invitado ve los botones, apagados */
 body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body.jz-lock #mini-play,body.jz-lock #mini-next,body.jz-lock #qlist button{opacity:.4;pointer-events:none}
@@ -605,6 +611,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
       </span>
       <span class="sub" id="sub" hidden>
         <button class="btn go side cap" id="addcur" type="button" aria-label="Agregar a playlist" title="Agregar a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></svg><small>Playlist</small></button>
+        <button class="btn go side cap" id="radio" type="button" aria-label="Radio de esta canción" title="Radio: arma una cola de canciones parecidas con muchas vistas y «me gusta». La canción que suena no se corta."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.24 6.15A2 2 0 0 0 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H8.3l8.26-3.34-.75-1.86L3.24 6.15zM7 20a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm13-8h-2v-2h-2v2H4V8h16v4z"/></svg><small>Radio</small></button>
         <button class="btn go side cap" id="alt" type="button" aria-label="Otras versiones" title="Buscar otro video para esta canción"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg><small>Versiones</small></button>
         <button class="btn go side cap vjz" id="jzbtn" type="button" aria-label="Ver juntos" title="👥 Ver juntos: comparte un enlace y lo que suene aquí suena también allá, al mismo tiempo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><small>Juntos</small></button>
         <span class="volwrap">
@@ -616,6 +623,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
       <div class="upnext" id="upnext" hidden>
         <button type="button" id="nextbtn" aria-expanded="false" aria-controls="qlist"><span class="qh">A continuación</span><b id="next-t"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
         <ol id="qlist" hidden></ol>
+        <button type="button" class="btn sm radsave" id="radsave" hidden>💾 Guardar como playlist</button>
       </div>
     </div>
   </div></div>
@@ -710,7 +718,7 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP, GENRE_NAME, GENRE_FIT, topicCodes, genreProfile, genreFit, genreNow, freshList, perDay, fmtViews, ourTop } from "./lib.js?v=14";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP, GENRE_NAME, GENRE_FIT, topicCodes, genreProfile, genreFit, genreNow, freshList, perDay, fmtViews, ourTop, radioBuild, radioTitle, radioArtistQuery, radioGenreQuery, radioCacheGet, radioCachePut, isQuotaErr, quotaUntil, quotaIsOut } from "./lib.js?v=15";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
@@ -916,7 +924,7 @@ let undoT = 0;
 // Un aviso nuevo cancela el temporizador del anterior.
 const flashKeep = t => /…$|Se acabaron las búsquedas|No hay espacio/.test(t);
 function flash(t){
-  clearTimeout(undoT); undoT = 0; $("msg").hidden = !t; $("msg").textContent = t || "";
+  clearTimeout(undoT); undoT = 0; $("msg").hidden = !t; $("msg").textContent = t || ""; $("msg").classList.toggle("larga", (t || "").length > 60);
   if (t && !flashKeep(t)) undoT = setTimeout(() => flash(""), Math.max(7000, t.length * 60));
 }
 // Aviso con botón «Deshacer» (7 s): fn vuelve a poner lo que se quitó
@@ -2158,6 +2166,7 @@ function renderNext(){
   const ps = upcoming(30), nx = ps.length ? queue[orderIdx[ps[0]]] : null;
   $("next-t").textContent = nx ? nx.t + " · " + nx.a.split(",")[0] : radBusy ? "Buscando canciones parecidas…" : "Es la última de la lista";
   $("nextbtn").setAttribute("aria-expanded", String(qOpen)); $("qlist").hidden = !qOpen || !ps.length;
+  radioPaint();
   if (!qOpen) return;
   const rest = orderIdx.length - 1 - ps.length;
   $("qlist").innerHTML = ps.map((p, n) => { const x = queue[orderIdx[p]];
@@ -2803,6 +2812,7 @@ async function ytSearch(q){
       : ytHidden ? "Todo lo que salió para “" + q + "” ya lo tienes en tu música." : "No hubo canciones para “" + q + "”. Prueba con otras palabras.");
     if (yres.length && matchMedia("(max-width:640px)").matches) setTimeout(toResults, 60);
   } catch (e) {
+    if (isQuotaErr(e.message)) quotaMark();
     flash(String(e.message).includes("quota") ? "Se acabaron las búsquedas de hoy en YouTube. Mañana se renuevan; mientras tanto puedes pegar un enlace." : "No se pudo buscar en YouTube (" + e.message + ").");
   }
   refresh();
@@ -3050,24 +3060,27 @@ function mixIds(id){
   };
   return probeChain = probeChain.then(run, run);
 }
-// Datos de los videos de una lista (1 unidad de cuota): quedan las canciones que se dejan insertar, con sus vistas
-async function radioInfo(ids, own){
+// Datos de los videos de una lista (1 unidad de cuota, hasta 50 por pedido): quedan las canciones que se dejan insertar, con sus
+// vistas y «me gusta» (likes: null si YouTube no los da). De paso se guardan en la caché de vistas (np-pop).
+async function radioStats(ids){
   if (!ids.length) return [];
   const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status,topicDetails,statistics&id=" + ids.join(",") + "&key=" + CFG.youtubeKey);
-  const d = await r.json(); if (!r.ok) throw new Error(d.error?.errors?.[0]?.reason || r.status);
+  const d = await r.json(); if (!r.ok){ const why = d.error?.errors?.[0]?.reason || r.status; if (isQuotaErr(why)) quotaMark(); throw new Error(why); }
   const by = new Map((d.items || []).map(it => [it.id, it]));
   return ids.map(v => by.get(v)).filter(it => {
     if (!it) return false;
     popPut(it);
     const secs = isoSecs(it.contentDetails?.duration);
     return it.status?.embeddable !== false && secs >= 60 && secs <= 720 && (it.topicDetails?.topicCategories || []).some(u => /music/i.test(u));
-  }).map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id, k: "yt:" + it.id, rad: 1, vistas: +it.statistics?.viewCount || 0}))
-    .filter(c => musicRank(c) >= 0)
-    .map(c => { for (const i of songIds(c)){ const s = own.get(i); if (s) return s; } return c; });
+  }).map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id, k: "yt:" + it.id, rad: 1, vistas: +it.statistics?.viewCount || 0, likes: it.statistics?.likeCount == null ? null : +it.statistics.likeCount}))
+    .filter(c => musicRank(c) >= 0);
+}
+async function radioInfo(ids, own){
+  return (await radioStats(ids)).map(c => { for (const i of songIds(c)){ const s = own.get(i); if (s) return s; } return c; });
 }
 const RAD_POCAS = 8; // con menos temas de muchas vistas que esto, se pasa a otro cantante parecido que sí las tenga
 async function radioList(x){
-  const id = x.y || yaOf(x); if (!id || !CFG.youtubeKey || offline()) return [];
+  const id = x.y || yaOf(x); if (!id || !CFG.youtubeKey || offline() || quotaOutNow()) return []; // tras un error de cuota no se pide nada hasta la renovación
   if (RAD.has(id)) return RAD.get(id);
   const ids = (await mixIds(id)).filter(v => v !== id && !BAD.has(v)).slice(0, 49);
   if (!ids.length){ log("parecidas: YouTube no dio lista para " + id); return []; }
@@ -3119,6 +3132,99 @@ function radioFill(){
   radBusy = p; renderNext();
   return p;
 }
+/* ---------- Botón «Radio»: una cola de parecidas para la canción que suena ----------
+   El dueño toca Radio y la cola pasa a ser «Radio · <canción>»: la canción que suena sigue sin cortarse ni reiniciarse (no se llama
+   a load) y detrás vienen ~25 parecidas, las más queridas primero (me gusta en proporción a las vistas, suavizado; fórmula y
+   mínimo de vistas en lib.js: queridaScore). Cuánto cuesta (cupo de YouTube):
+     1) El «Mix» de YouTube de la canción (la sonda, 0 búsquedas) + sus datos (videos.list: 1 unidad por 50 videos).
+     2) Solo si eso no alcanza (menos de 25 buenas o de 4 del mismo cantante): 1 búsqueda por vistas del cantante (100 + 1 unidad).
+     3) Solo si todavía no alcanza: 1 búsqueda del género (o del otro cantante más querido) (100 + 1 unidad).
+   Es decir 0, 1 o 2 búsquedas (de 1 a 203 unidades). El resultado queda guardado 3 días por canción (np-radio): tocar Radio otra vez
+   no gasta nada. Tras un error de cuota (np-quota) no se busca hasta la renovación; se arma con lo guardado o con tu música. */
+const quotaMark = () => store.set("np-quota", String(quotaUntil()));
+const quotaOutNow = () => quotaIsOut(store.get("np-quota"));
+var radRun = null, radioQ = null; // radRun: radio que se está armando {k, x}; radioQ: la radio que suena {label, songs, queue, saved}
+const RADIO_MAX = 25, RADIO_CKEY = "np-radio";
+const ownMap = () => { const own = new Map(); for (const s of allSongs()) if (hasSrc(s)) for (const i of songIds(s)) if (!own.has(i)) own.set(i, s); return own; };
+// Junta las candidatas de YouTube de la canción `x` (o lo guardado). {list, from, searches, units, noQuota}
+async function radioCollect(x){
+  const id = x.y || yaOf(x), key = id ? "v:" + id : "k:" + x.k, now = Date.now();
+  const fresh = radioCacheGet(store.get(RADIO_CKEY), key, now);
+  if (fresh) return {list: fresh, from: "guardada", searches: 0, units: 0};
+  const stale = radioCacheGet(store.get(RADIO_CKEY), key, now, Infinity);
+  if (!CFG.youtubeKey || offline()) return {list: stale || [], from: stale ? "guardada" : "", searches: 0, units: 0, off: true};
+  if (quotaOutNow()) return {list: stale || [], from: stale ? "guardada" : "", searches: 0, units: 0, noQuota: true};
+  const seen = new Set(id ? [id] : []), cands = []; let searches = 0, units = 0, noQuota = false;
+  const add = async ids => {
+    ids = ids.filter(v => v && !seen.has(v) && !BAD.has(v)); ids.forEach(v => seen.add(v));
+    for (let i = 0; i < ids.length; i += 50){ units++; cands.push(...await radioStats(ids.slice(i, i + 50))); }
+  };
+  const search = async q => {
+    searches++; units += 100;
+    const r = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&order=viewCount&maxResults=50&q=" + encodeURIComponent(q) + "&key=" + CFG.youtubeKey);
+    const d = await r.json(); if (!r.ok){ const why = d.error?.errors?.[0]?.reason || r.status; if (isQuotaErr(why)) quotaMark(); throw new Error(why); }
+    await add((d.items || []).map(it => it.id?.videoId));
+  };
+  const good = () => radioBuild(x, cands, {max: RADIO_MAX}).length >= RADIO_MAX && cands.filter(c => sameArtist(c, x)).length >= 4;
+  try {
+    if (id) try { await add((await mixIds(id)).slice(0, 49)); } catch (e) { if (isQuotaErr(e.message)) throw e; log("radio: sin Mix (" + e.message + ")"); }
+    if (!good()) await search(radioArtistQuery(x));
+    if (!good()){
+      const q = radioGenreQuery(popOf(x)?.g) || (() => { const o = radioBuild(x, cands, {max: 30}).find(c => !sameArtist(c, x)); return o ? radioArtistQuery(o) : ""; })();
+      if (q) await search(q);
+    }
+  } catch (e) { if (isQuotaErr(e.message)) noQuota = true; else log("radio: " + e.message); }
+  if (!cands.length) return {list: stale || [], from: stale ? "guardada" : "", searches, units, noQuota};
+  const pool = radioBuild(x, cands, {max: 80, seedCap: 30, otherCap: 8}); // ya ordenada y sin versiones repetidas; lo ya escuchado se quita al armar
+  if (!noQuota && pool.length) store.set(RADIO_CKEY, radioCachePut(store.get(RADIO_CKEY), key, pool, now));
+  log("radio de «" + x.t + "»: " + cands.length + " candidatas, " + pool.length + " en la lista, " + searches + " búsqueda(s), " + units + " unidades" + (noQuota ? " (se acabó la cuota)" : ""));
+  return {list: pool, from: "YouTube", searches, units, noQuota};
+}
+function radioPaint(){
+  const b = $("radio"), sv = $("radsave"); if (!b || !sv) return;
+  b.setAttribute("aria-busy", String(!!radRun));
+  const on = !!radioQ && !jzGuest && radioQ.queue === queue && queueLabel === radioQ.label;
+  sv.hidden = !on; if (!on) return;
+  sv.disabled = !!radioQ.saved; sv.title = radioQ.label;
+  sv.textContent = radioQ.saved ? "✓ Guardada como «" + radioQ.label + "»" : "💾 Guardar como «" + radioQ.label + "»";
+}
+async function radioGo(){
+  const x = queue[cur]; if (!x || jzGuest) return;
+  if (JZ && JZ.on){ flash("La radio no está disponible mientras ven juntos: la cola es de los dos."); return; }
+  if (radRun && radRun.k === hkey(x)) return; // segundo toque con la misma radio armándose: no se lanza otra búsqueda
+  const run = radRun = {k: hkey(x), x}; radioPaint(); flash("Armando la radio de «" + x.t + "»…");
+  let res; try { res = await radioCollect(x); } catch (e) { log("radio: " + e.message); res = {list: [], from: "", searches: 0, units: 0}; }
+  if (radRun === run) radRun = null;
+  radioPaint();
+  if (radRun){ return; } // se pidió la radio de otra canción después: manda esa (esta quedó guardada)
+  const now = queue[cur];
+  if (!now || now.k !== x.k){ flash("La radio de «" + x.t + "» quedó lista, pero ya suena otra canción. Toca Radio de nuevo si la quieres."); return; }
+  const own = ownMap(), ownOf = c => { for (const i of songIds(c)){ const s = own.get(i); if (s) return s; } return null; };
+  let picks = radioBuild(now, res.list, {max: RADIO_MAX, skip: c => BAD.has(c.y) || !!lastPlayed(ownOf(c) || c)}).map(c => ownOf(c) || c).filter(hasSrc), from = "de YouTube";
+  if (picks.length < 5){
+    const have = new Set(picks.map(c => c.k)), bk = radioBackup(now).filter(c => !have.has(c.k)).slice(0, RADIO_MAX - picks.length);
+    if (bk.length){ picks = picks.concat(bk); from = picks.length === bk.length ? "de tu música" : "de YouTube y de tu música"; }
+  }
+  const quotaTxt = res.noQuota ? "Se acabaron las búsquedas de hoy en YouTube (se renuevan sobre las 3 a. m.). " : "";
+  if (!picks.length){ flash(quotaTxt + "No encontré con qué armar la radio de «" + now.t + "». Sigue sonando."); return; }
+  queue = [now, ...picks]; cur = 0; orderIdx = queue.map((_, n) => n); at = 0; pinNext = -1; twins = null; cued = null; // la que suena se queda: no se llama a load()
+  queueLabel = radioTitle(now); queueSrc = null; radTok++; radBusy = null; radDone = now;
+  radioQ = {label: queueLabel, songs: queue.slice(), queue, saved: false};
+  $("pos").textContent = queueLabel + " · 1 de " + queue.length;
+  saveResume(curPos()); renderList(); precue(); renderNext();
+  const via = res.from === "guardada" ? "sin gastar búsquedas: estaba guardada" : res.searches ? res.searches + (res.searches === 1 ? " búsqueda" : " búsquedas") + " de YouTube" : "sin buscar: salió del Mix de YouTube";
+  flash(quotaTxt + queueLabel + ": " + picks.length + " canciones " + from + ", las más queridas primero (" + (quotaTxt ? "con lo que ya había guardado" : via) + ").");
+}
+function radioSave(){
+  if (!radioQ || jzGuest || radioQ.saved || radioQ.queue !== queue) return;
+  let p = mis.find(q => q.name === radioQ.label), nuevo = !p;
+  if (!p) p = newPl(radioQ.label); if (!p) return;
+  const n = addMany(p, radioQ.songs);
+  radioQ.saved = p.id; radioPaint(); refresh();
+  flash((nuevo ? "Guardé la playlist “" + p.name + "” con " + n : "“" + p.name + "” ya existía: le agregué " + n) + (n === 1 ? " canción." : " canciones."));
+}
+$("radio").onclick = radioGo;
+$("radsave").onclick = radioSave;
 let pendingFix = null;  // {k, id}: candidato que está cargando
 const AUTO_MAX = 3;
 /* ---------- ⭐ «Lo nuestro»: cuántas veces sonó cada canción ----------
@@ -3320,7 +3426,7 @@ function vplCards(){
 async function autoSearch(x, q, a){
   const r = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=50&q=" + encodeURIComponent(q) + "&key=" + CFG.youtubeKey);
   const d = await r.json();
-  if (!r.ok){ const why = d.error?.errors?.[0]?.reason || r.status; if (/quota/i.test(why)) a.q = 99; throw new Error(why); }
+  if (!r.ok){ const why = d.error?.errors?.[0]?.reason || r.status; if (/quota/i.test(why)){ a.q = 99; quotaMark(); } throw new Error(why); }
   const list = (d.items || []).filter(it => it.id?.videoId && !BAD.has(it.id.videoId) && !a.used.includes(it.id.videoId) && it.id.videoId !== x.y)
     .map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id.videoId})).slice(0, 49); // 50 resultados cuestan lo mismo que 10; los detalles admiten 50 ids (49 + el bloqueado)
   if (!list.length) return [];

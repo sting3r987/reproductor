@@ -368,3 +368,96 @@ test("Lo nuestro: suma las dos cuentas, junta copias y lo saltado resta", () => 
   assert.equal(top[0].last, 20);
   assert.equal(L.ourTop([yo], k => k, 1).length, 1);
 });
+
+// ---------- Radio ----------
+const yt = (id, t, a, v, l) => ({t, a, y: id, k: "yt:" + id, rad: 1, vistas: v, likes: l});
+
+test("radio: «más queridas» = me gusta suavizados por vistas, con premio a muchas vistas y mínimo", () => {
+  // muchas vistas con tasa normal le gana a pocas vistas con tasa enorme
+  assert.ok(L.queridaScore(50e6, 1e6) > L.queridaScore(3000, 300));
+  // a igual tasa, más vistas es mejor
+  assert.ok(L.queridaScore(100e6, 2e6) > L.queridaScore(1e6, 2e4));
+  // a iguales vistas, más me gusta es mejor
+  assert.ok(L.queridaScore(10e6, 400e3) > L.queridaScore(10e6, 100e3));
+  // sin me gusta (null) cuenta como tasa neutra: manda solo las vistas
+  assert.ok(L.queridaScore(80e6, null) > L.queridaScore(2e6, null));
+  assert.equal(L.queridaScore(0, 5), 0);
+  assert.equal(L.queridaScore(10e6, undefined), L.queridaScore(10e6, null));
+  // con «me gusta» ocultos no gana por tasa 0: una con likes ocultos no queda debajo de una con tasa normal pero pocas vistas
+  assert.ok(L.queridaScore(90e6, null) > L.queridaScore(150e3, 3e3));
+  const lista = [yt("a", "A", "x", 3000, 600), yt("b", "B", "x", 20e6, 400e3), yt("c", "C", "x", 90e3, 9e3), yt("d", "D", "x", 5e6, 150e3)];
+  assert.deepEqual(L.radioRank(lista, 1e5, 2).map(c => c.y), ["d", "b"]);   // d: 3 % de 5 M le gana a b: 2 % de 20 M               // bajo el mínimo no entran
+  assert.deepEqual(L.radioRank(lista, 1e5, 4).map(c => c.y), ["d", "b", "c", "a"]);      // si quedan pocas, se completa con las más vistas
+});
+
+test("radio: la cola quita versiones, mismo tema, lo ya escuchado y limita por cantante", () => {
+  const seed = {t: "Despacito", a: "Luis Fonsi", k: "k1", y: "seedseedsee"};
+  const base = [
+    yt("v1", "Luis Fonsi - Despacito (Letra)", "Luis Fonsi", 8e9, 4e7),                 // el mismo tema
+    yt("v2", "Luis Fonsi - Despacito (Remix)", "Luis Fonsi", 1e9, 1e7),
+    yt("c1", "Luis Fonsi - Échame La Culpa", "Luis Fonsi", 1.5e9, 1.2e7),
+    yt("c1b", "Luis Fonsi - Échame La Culpa (Official Audio)", "Luis Fonsi", 90e6, 8e5), // otra subida del mismo tema
+    yt("c2", "Luis Fonsi - Date La Vuelta (En Vivo)", "Luis Fonsi", 5e8, 4e6),          // en vivo
+    yt("c3", "Karaoke Despacito", "KaraokeCanal", 3e8, 1e6),                            // karaoke
+    yt("c4", "Marc Anthony - Vivir Mi Vida (Cover)", "Fulano", 9e8, 9e6),               // cover
+    yt("o1", "Daddy Yankee - Gasolina", "Daddy Yankee", 1.3e9, 8e6),
+    yt("o2", "Wisin - Adrenalina", "WisinVEVO", 7e8, 5e6),
+    yt("o3", "Pocas vistas", "Nadie", 900, 800),
+  ];
+  const out = L.radioBuild(seed, base, {max: 25});
+  assert.deepEqual(out.map(c => c.y).sort(), ["c1", "o1", "o2"].sort());
+  assert.ok(!out.some(c => /despacito|karaoke|cover|vivo|remix/i.test(c.t)));
+  assert.equal(out.filter(c => c.y === "c1" || c.y === "c1b").length, 1);
+  assert.ok(L.queridaScore(out[0].vistas, out[0].likes) >= L.queridaScore(out[1].vistas, out[1].likes));
+  // lo ya escuchado queda fuera
+  const sin = L.radioBuild(seed, base, {skip: c => c.y === "o1"});
+  assert.ok(!sin.some(c => c.y === "o1"));
+  // tope de cantantes: 3 por cada otro; 8 del mismo (se completa sin topes si queda corta)
+  const muchas = Array.from({length: 40}, (_, i) => yt("m" + String(i).padStart(8, "0"), "Tema" + i + " - Otro " + i, "Mismo Canal", 2e6 + i, 4e4));
+  assert.equal(L.radioBuild(seed, muchas, {max: 25, otherCap: 3}).length, 25);
+  const mezcla = muchas.slice(0, 10).concat(Array.from({length: 12}, (_, i) => yt("n" + String(i).padStart(8, "0"), "Cancion" + i + " - Dist " + i, "Cantante" + i, 1e6 + i, 2e4)));
+  const topes = L.radioBuild(seed, mezcla, {max: 12});
+  assert.ok(topes.filter(c => c.a === "Mismo Canal").length <= 3);
+  // texto ajeno: la lib no lo toca, pero el título de la radio sale recortado y en una línea
+  assert.equal(L.radioTitle({t: "  A\n  B  "}), "Radio · A B");
+  assert.ok(L.radioTitle({t: "x".repeat(200)}).length <= 70);
+  assert.equal(L.radioTitle({t: "<b>x</b>"}), "Radio · <b>x</b>"); // se muestra con textContent, nunca como HTML
+});
+
+test("radio: consultas del cantante y del género", () => {
+  assert.equal(L.radioArtistQuery({a: "Bad Bunny - Topic", t: "x"}), "Bad Bunny");
+  assert.equal(L.radioArtistQuery({a: "LuisFonsiVEVO", t: "x"}), "LuisFonsi");
+  assert.equal(L.radioArtistQuery({a: "Archivo de audio", t: "Juan - Canción"}), "Juan");
+  assert.ok(L.radioGenreQuery(["lat", "pop"]).includes("latina"));
+  assert.equal(L.radioGenreQuery([]), "");
+  assert.equal(L.radioGenreQuery(["zzz"]), "");
+});
+
+test("radio: caché por canción con caducidad, tope y texto dañado", () => {
+  const T = 1e12, list = [yt("a", "A", "x", 5e6, 1e5), yt("b", "B", "y", 3e6, null)];
+  let raw = L.radioCachePut("", "v:1", list, T);
+  const got = L.radioCacheGet(raw, "v:1", T + 1000);
+  assert.deepEqual(got.map(c => [c.y, c.vistas, c.likes, c.rad, c.k]), [["a", 5e6, 1e5, 1, "yt:a"], ["b", 3e6, null, 1, "yt:b"]]);
+  assert.equal(L.radioCacheGet(raw, "v:1", T + L.RADIO_TTL + 1), null);                  // caducó
+  assert.ok(L.radioCacheGet(raw, "v:1", T + L.RADIO_TTL + 1, Infinity));                  // pero se puede usar sin cuota
+  assert.equal(L.radioCacheGet(raw, "v:2", T), null);
+  for (const mal of [null, "", "no es json", "[1,2]", '{"v:1":5}', '{"v:1":{"at":1,"l":"x"}}']) assert.equal(L.radioCacheGet(mal, "v:1", T), null);
+  assert.ok(JSON.parse(L.radioCachePut("no es json", "v:9", list, T))["v:9"]);            // sobre texto dañado: parte de cero
+  // tope: se queda con las 40 más nuevas
+  let r = "";
+  for (let i = 0; i < 55; i++) r = L.radioCachePut(r, "v:" + i, list, T + i);
+  const m = JSON.parse(r); assert.equal(Object.keys(m).length, L.RADIO_CACHE_MAX); assert.ok(m["v:54"] && !m["v:0"]);
+  // lo de más de 14 días se limpia solo
+  assert.ok(!JSON.parse(L.radioCachePut(L.radioCachePut("", "viejo", list, T), "nuevo", list, T + 15 * 86400e3)).viejo);
+  // no guarda más de RADIO_GUARDA
+  const gran = Array.from({length: 200}, (_, i) => yt("g" + i, "t" + i, "a", 1e6, 1));
+  assert.equal(L.radioCacheGet(L.radioCachePut("", "k", gran, T), "k", T).length, L.RADIO_GUARDA);
+});
+
+test("radio: freno de cupo hasta la renovación (08:00 UTC)", () => {
+  assert.ok(L.isQuotaErr("quotaExceeded")); assert.ok(L.isQuotaErr("dailyLimitExceeded") === false); assert.ok(!L.isQuotaErr(403)); assert.ok(!L.isQuotaErr(undefined));
+  const t = Date.UTC(2026, 11, 12, 20, 0, 0), u = L.quotaUntil(t);
+  assert.equal(u, Date.UTC(2026, 11, 13, 8, 0, 0));
+  assert.equal(L.quotaUntil(Date.UTC(2026, 11, 12, 3, 0, 0)), Date.UTC(2026, 11, 12, 8, 0, 0));
+  assert.ok(L.quotaIsOut(String(u), t)); assert.ok(!L.quotaIsOut(String(u), u + 1)); assert.ok(!L.quotaIsOut(null, t)); assert.ok(!L.quotaIsOut("abc", t));
+});

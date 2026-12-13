@@ -427,3 +427,79 @@ export function ourTop(docs, canon = k => k, max = 100){
   return [...m.values()].map(e => ({...e, score: e.plays - e.skips / 2})).filter(e => e.plays > 0 && e.score > 0)
     .sort((a, b) => b.score - a.score || b.last - a.last).slice(0, max);
 }
+
+/* ---------- Radio de una canción (botón «Radio») ----------
+   Orden «más queridas»: me gusta en proporción a las vistas, suavizado, por la raíz de lo visto.
+     tasa  = (me gusta + K·P0) / (vistas + K)     P0 = 2 % (lo normal en música), K = 20 000 vistas «de prueba»
+     nota  = tasa · log10(vistas)
+   - La tasa suavizada evita que un video con 3 000 vistas y 300 «me gusta» (10 %) le gane a uno con 50 millones y 2 %:
+     con pocas vistas pesa casi solo P0; con muchas, pesa el dato real.
+   - log10(vistas) premia tener muchas vistas sin dejar que ganen solas (10× vistas = +1 en el factor, de 5 a 9).
+   - Mínimo de vistas (100 000): por debajo no entran, salvo que queden menos de 8 (entonces se completa con las más vistas).
+   - Si YouTube no da los «me gusta» (likes null), la tasa es P0 para todos: el orden sale solo de las vistas. */
+export const RADIO_MIN_VIEWS = 1e5, RADIO_P0 = 0.02, RADIO_K = 2e4, RADIO_POCAS = 8;
+export function queridaScore(views, likes){
+  const v = Math.max(0, +views || 0); if (!v) return 0;
+  const l = likes == null || likes === "" || !isFinite(+likes) ? null : Math.max(0, +likes);
+  const tasa = l == null ? RADIO_P0 : (l + RADIO_K * RADIO_P0) / (v + RADIO_K);
+  return tasa * Math.log10(v);
+}
+export function radioRank(list, min = RADIO_MIN_VIEWS, pocas = RADIO_POCAS){
+  const sc = c => queridaScore(c.vistas, c.likes), vi = c => +c.vistas || 0;
+  const ok = list.filter(c => vi(c) >= min).sort((a, b) => sc(b) - sc(a) || vi(b) - vi(a));
+  if (ok.length >= pocas) return ok;
+  return ok.concat(list.filter(c => vi(c) < min).sort((a, b) => vi(b) - vi(a)).slice(0, pocas - ok.length));
+}
+// Cantante de un resultado de YouTube (canal sin «VEVO» ni «- Topic»), para no llenar la radio de uno solo
+export const chanArtist = c => clean(String(c?.a || "").split(",")[0].replace(/\s*-\s*topic$/i, "").replace(/vevo$/i, ""));
+// La cola de la radio: de las candidatas, las mejores por «más queridas»; fuera la misma canción y sus versiones
+// (en vivo, letra, remix, karaoke, cover…), una sola subida por tema, lo que `skip` rechace (ya escuchado, bloqueado),
+// y como mucho `seedCap` del mismo cantante y `otherCap` de cada otro. Si los topes la dejan corta, se completa sin ellos.
+export function radioBuild(seed, cands, o = {}){
+  const {max = 25, skip = () => false, seedCap = 8, otherCap = 3, min = RADIO_MIN_VIEWS} = o;
+  const ranked = radioRank(cands.filter(c => !skip(c)), min);
+  const pool = radioPick(seed, ranked, ranked.length || 1); // las candidatas traen rad: 1 (de YouTube): también cae lo que no es la canción de estudio
+  const cnt = new Map(), out = [];
+  for (const c of pool){
+    if (out.length >= max) break;
+    const g = sameArtist(c, seed) ? "\0seed" : chanArtist(c), n = cnt.get(g) || 0;
+    if (n >= (g === "\0seed" ? seedCap : otherCap)) continue;
+    cnt.set(g, n + 1); out.push(c);
+  }
+  for (const c of pool){ if (out.length >= max) break; if (!out.includes(c)) out.push(c); }
+  return out;
+}
+export const radioTitle = x => "Radio · " + String(x?.t || "").replace(/\s+/g, " ").trim().slice(0, 60);
+// Con qué se busca al cantante de la canción (sin «- Topic» ni «VEVO»)
+export function radioArtistQuery(x){
+  const a = String(x?.a || "").split(",")[0].replace(/\s*-\s*topic$/i, "").replace(/vevo$/i, "").trim();
+  return a.length >= 2 && !/^archivo de audio$/i.test(a) ? a : String(x?.t || "").split(/\s+[-–—|]\s+/)[0].trim();
+}
+const RADIO_GENERO = {lat: "éxitos música latina", hip: "éxitos reggaeton urbano", pop: "pop éxitos", ele: "electronic dance hits", reg: "reggae éxitos", cri: "música cristiana éxitos", roc: "rock éxitos", rnb: "r&b hits", sou: "soul clásicos", asi: "asian pop hits", cou: "country hits", jaz: "jazz clásicos", cla: "música clásica popular", ind: "indie hits"};
+export const radioGenreQuery = codes => { const c = (codes || []).find(k => RADIO_GENERO[k]); return c ? RADIO_GENERO[c] : ""; };
+// Caché por canción (texto JSON en localStorage): {clave: {at, l: [{t, a, y, v, l}]}}. Caduca a los 3 días; tope de 40 canciones.
+export const RADIO_TTL = 3 * 86400e3, RADIO_CACHE_MAX = 40, RADIO_GUARDA = 80;
+const radioParse = raw => { try { const m = JSON.parse(raw || "{}"); return m && typeof m === "object" && !Array.isArray(m) ? m : {}; } catch { return {}; } };
+export function radioCacheGet(raw, key, now = Date.now(), ttl = RADIO_TTL){ // ttl Infinity: lo guardado aunque esté viejo
+  const e = radioParse(raw)[key];
+  if (!e || !Array.isArray(e.l) || !e.l.length || !(now - e.at <= ttl)) return null;
+  return e.l.filter(c => c && c.y).map(c => ({t: String(c.t || ""), a: String(c.a || ""), y: String(c.y), k: "yt:" + c.y, rad: 1, vistas: +c.v || 0, likes: c.l == null ? null : +c.l}));
+}
+export function radioCachePut(raw, key, list, now = Date.now()){
+  const m = radioParse(raw);
+  m[key] = {at: now, l: list.slice(0, RADIO_GUARDA).map(c => ({t: c.t, a: c.a, y: c.y, v: c.vistas || 0, l: c.likes == null ? null : c.likes}))};
+  const ks = Object.keys(m);
+  for (const k of ks) if (!m[k] || !(now - m[k].at <= 14 * 86400e3)) delete m[k];
+  const rest = Object.keys(m);
+  if (rest.length > RADIO_CACHE_MAX) rest.sort((a, b) => m[a].at - m[b].at).slice(0, rest.length - RADIO_CACHE_MAX).forEach(k => delete m[k]);
+  return JSON.stringify(m);
+}
+// Cupo de YouTube: se renueva a medianoche de California (08:00 UTC en invierno; 03:00 en Panamá). Tras un error de cuota no se
+// gastan más búsquedas hasta entonces.
+export const isQuotaErr = why => /quota/i.test(String(why ?? ""));
+export function quotaUntil(now = Date.now()){
+  const d = new Date(now); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8);
+  if (t <= now) t += 86400e3;
+  return t;
+}
+export const quotaIsOut = (raw, now = Date.now()) => (+raw || 0) > now;

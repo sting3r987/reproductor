@@ -501,6 +501,9 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
   .seg small{display:none}
   .seg button{padding-inline:8px}
   .seg small.badge:not(:empty){display:inline-block;margin-left:3px;vertical-align:1px} /* el contador de Bloqueadas sí se ve en el celular */
+  /* Las pestañas siempre en su propia fila junto al avatar: sin buscador (Playlists, Archivos, Bloqueadas) el orden y el botón de seleccionar subían a esa fila y las aplastaban */
+  .tools::before{content:"";order:1;flex:0 0 100%;height:0;margin-top:-8px}
+  .tools>.seg button{min-height:40px;padding-inline:6px;overflow:visible;text-overflow:clip} /* tocables (40 px o más) y sin cortar el texto, también con letra grande */
   .blacts{justify-content:flex-start;width:100%}
   .go-yt{padding:6px 10px}
   #selbtn{order:3;flex:none;padding:7px 9px}
@@ -521,6 +524,7 @@ body.dragging .row:hover,body.dragging .pb-row:hover{background:transparent}
   .plhead .cover{width:84px}
 }
 .seg .sh{display:none}
+.seg.short .lg{display:none}.seg.short .sh{display:inline} /* fitTabs(): con letra grande «Bloqueadas» pasa a «Bloq.» para que quepan las cuatro */
 @media (max-width:360px){.seg button{padding-inline:5px;font-size:11.5px}.seg .lg{display:none}.seg .sh{display:inline}} /* las cuatro pestañas caben también en teléfonos angostos */
 /* Celular: la cabecera no es fija (en ningún momento); al bajar queda la franja pequeña del reproductor */
 @media (max-width:640px){
@@ -2649,7 +2653,7 @@ function coverHTML(p){
   return `<span class="cover${use.length === 1 ? " one" : ""}">${use.map(thumb).join("")}</span>`;
 }
 const count = p => p.songs.length + (p.songs.length === 1 ? " canción" : " canciones") + (p.oculta ? " · oculta" : "");
-const artistsOf = p => [...new Set(p.songs.map(s => s.a.split(",")[0].trim()).filter(Boolean))].slice(0, 4).join(", ");
+const artistsOf = p => [...new Set(p.songs.map(s => String(s.a || "").split(",")[0].trim()).filter(Boolean))].slice(0, 4).join(", ");
 
 function renderPls(){
   const box = $("pls");
@@ -2686,7 +2690,8 @@ function renderPls(){
       <div class="acts">${playable(p) ? `<button class="ic play-b" type="button" data-act="playp" data-id="${p.id}" aria-label="Reproducir" title="Reproducir">▶</button>` : ""}
         <button class="ic" type="button" data-act="hide" data-id="${p.id}" aria-label="${p.oculta ? "Mostrar" : "Ocultar"}" title="${p.oculta ? "Mostrar" : "Ocultar"}">${p.oculta ? EYE : EYE_OFF}</button>
         <button class="ic${ask(p) ? " ask" : ""}" type="button" data-act="delc" data-id="${p.id}" aria-label="Borrar" title="Borrar">${ask(p) ? "¿Borrar?" : "×"}</button></div></div>`).join("")}</div>`;
-  const vc = vplCards(); if (vc) items = vc + `<p class="hint vpl-h">Las de ustedes</p>` + items;
+  let vc = ""; try { vc = vplCards(); } catch (e) { log("listas que se arman solas: " + e.message); } // si fallan, las playlists de siempre salen igual
+  if (vc) items = vc + `<p class="hint vpl-h">Las de ustedes</p>` + items;
   box.innerHTML = `<div class="newbar"><div class="top-row">
       <form class="newform" id="np"><input id="np-name" placeholder="Nueva playlist: escribe un nombre" autocomplete="off" aria-label="Nombre de la nueva playlist"><button class="btn sm" type="submit">Crear</button></form>
       <div class="view"><div class="seg" role="group" aria-label="Vista"><button type="button" data-act="view" data-v="a" aria-pressed="${plView === "a"}">Portadas</button><button type="button" data-act="view" data-v="b" aria-pressed="${plView === "b"}">Lista</button></div></div></div>
@@ -3807,6 +3812,12 @@ function syncSearch(){
   $("sf").hidden = !(tab === "all" || want);
   $("q").placeholder = want ? "Buscar en esta playlist" : "Buscar en tu música o en YouTube";
 }
+// Si con la letra grande las cuatro pestañas no caben en su fila, «Bloqueadas» se acorta a «Bloq.» (no se corta ningún nombre)
+function fitTabs(){
+  const sg = document.querySelector(".tools > .seg"); if (!sg || !sg.offsetWidth) return;
+  sg.classList.remove("short"); if (sg.scrollWidth > sg.clientWidth + 1) sg.classList.add("short");
+}
+addEventListener("resize", () => fitTabs());
 function refresh(){
   syncSearch();
   const all = allSongs();
@@ -3815,6 +3826,7 @@ function refresh(){
   $("cfiles").textContent = FILES.length || "";
   const nb = blPending().length; $("cbl").textContent = nb || ""; $("tab-bl").setAttribute("aria-label", "Bloqueadas" + (nb ? ": " + nb + " sin poder sonar" : ""));
   renderImport(); renderAudioImport(); renderPls(); renderFiles(); renderBl(); renderList(); renderYt(); // renderYt usa `current` (lo arma renderList)
+  fitTabs();
 }
 // El botón YouTube del buscador aparece cuando hay algo escrito (y la API está configurada)
 function syncGo(){ $("go").hidden = tab !== "all" || !$("q").value.trim() || !CFG.youtubeKey; }

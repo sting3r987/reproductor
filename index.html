@@ -722,12 +722,12 @@ body.jz-lock #play,body.jz-lock #prev,body.jz-lock #next,body.jz-lock #seek,body
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteField, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP, GENRE_NAME, GENRE_FIT, topicCodes, genreProfile, genreFit, genreNow, freshList, perDay, fmtViews, ourTop, radioBuild, radioTitle, radioArtistQuery, radioGenreQuery, radioCacheGet, radioCachePut, isQuotaErr, quotaUntil, quotaIsOut } from "./lib.js?v=15";
+import { norm, esc, ytKind, clean, guess, scParse, scKey, artistKey, titleKey, fmt, parseId, searchVariants, musicRank, onlyMusic, autoQueries, isoSecs, autoMatch, setWhere, plToggle, plAdd, plRemove, plRestore, failDecision, plFilter, queueNext, vueltaMark, sleepSet, sleepDue, sleepLeft, plMove, addIfMissing, sameSong, uniqueSongs, twinKeys, songIds, sameTema, sameArtist, radioPick, popularFirst, isPop, dayId, oldCopies, autoLoad, autoDump, blkAdd, blkDrop, blkWhy, blkSearch, isAudioFile, envClass, loginHelp, BRAVE_TIP, GENRE_NAME, GENRE_FIT, topicCodes, genreProfile, genreFit, genreNow, freshList, perDay, fmtViews, ourTop, radioBuild, radioCand, radioHit, radioNever, radioTitle, radioArtistQuery, radioGenreQuery, radioCacheGet, radioCachePut, isQuotaErr, quotaUntil, quotaIsOut } from "./lib.js?v=16";
 
 const CFG = window.APP_CONFIG || {};
 const IDEAS = ["Para el carro", "Reggaetón de la vieja escuela", "Salsa brava", "Merengue para bailar", "Despecho", "Rock en español", "Rock clásico en inglés", "Llano adentro", "Vallenato parrandero", "Baladas para cantar", "Rumba de viernes", "Para entrenar", "Domingo tranquilo", "Rap con mensaje", "Playa y sol", "Para dormir", "Nuestras canciones"];
 const $ = id => document.getElementById(id);
-const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ---------- Tema (menú junto a Salir; se guarda en localStorage np-theme) ---------- */
 const THEME = {mode: "auto", color: "rumba"};
@@ -3076,7 +3076,7 @@ async function radioStats(ids){
     popPut(it);
     const secs = isoSecs(it.contentDetails?.duration);
     return it.status?.embeddable !== false && secs >= 60 && secs <= 720 && (it.topicDetails?.topicCategories || []).some(u => /music/i.test(u));
-  }).map(it => ({t: decodeHtml(it.snippet.title), a: decodeHtml(it.snippet.channelTitle), y: it.id, k: "yt:" + it.id, rad: 1, vistas: +it.statistics?.viewCount || 0, likes: it.statistics?.likeCount == null ? null : +it.statistics.likeCount}))
+  }).map(it => radioCand(it, decodeHtml))
     .filter(c => musicRank(c) >= 0);
 }
 async function radioInfo(ids, own){
@@ -3106,7 +3106,9 @@ async function radioList(x){
 }
 // Sin lista de YouTube: tu música, primero lo del mismo artista y después el resto al azar
 function radioBackup(x){
-  const pool = allSongs().filter(s => hasSrc(s) && s.k !== x.k && !sameSong(s, x) && !sameTema(s, x));
+  // Solo lo tuyo que es un éxito de verdad (vistas guardadas en np-pop) y no vetado: nada de relleno desconocido
+  const hit = s => { const e = popOf(s); return !!e && radioHit({vistas: e.v, p: e.p}) && !radioNever(s); };
+  const pool = allSongs().filter(s => hasSrc(s) && s.k !== x.k && !sameSong(s, x) && !sameTema(s, x) && hit(s));
   const mine = pool.filter(s => sameArtist(x, s)), rest = pool.filter(s => !sameArtist(x, s));
   for (let n = rest.length - 1; n > 0; n--){ const r = Math.floor(Math.random() * (n + 1)); [rest[n], rest[r]] = [rest[r], rest[n]]; }
   return uniqueSongs(mine.concat(rest.slice(0, 60)));
@@ -3148,7 +3150,8 @@ function radioFill(){
 const quotaMark = () => store.set("np-quota", String(quotaUntil()));
 const quotaOutNow = () => quotaIsOut(store.get("np-quota"));
 var radRun = null, radioQ = null; // radRun: radio que se está armando {k, x}; radioQ: la radio que suena {label, songs, queue, saved}
-const RADIO_MAX = 25, RADIO_CKEY = "np-radio";
+const RADIO_MAX = 25, RADIO_CKEY = "np-radio2"; // «np-radio» (colas sin filtro de éxitos, h70) se borra: ya no se lee
+store.del("np-radio");
 const ownMap = () => { const own = new Map(); for (const s of allSongs()) if (hasSrc(s)) for (const i of songIds(s)) if (!own.has(i)) own.set(i, s); return own; };
 // Junta las candidatas de YouTube de la canción `x` (o lo guardado). {list, from, searches, units, noQuota}
 async function radioCollect(x){

@@ -393,9 +393,8 @@ test("radio: «más queridas» = me gusta suavizados por vistas, con premio a mu
   assert.equal(L.queridaScore(10e6, undefined), L.queridaScore(10e6, null));
   // con «me gusta» ocultos no gana por tasa 0: una con likes ocultos no queda debajo de una con tasa normal pero pocas vistas
   assert.ok(L.queridaScore(90e6, null) > L.queridaScore(150e3, 3e3));
-  const lista = [yt("a", "A", "x", 3000, 600), yt("b", "B", "x", 20e6, 400e3), yt("c", "C", "x", 90e3, 9e3), yt("d", "D", "x", 5e6, 150e3)];
-  assert.deepEqual(L.radioRank(lista, 1e5, 2).map(c => c.y), ["d", "b"]);   // d: 3 % de 5 M le gana a b: 2 % de 20 M               // bajo el mínimo no entran
-  assert.deepEqual(L.radioRank(lista, 1e5, 4).map(c => c.y), ["d", "b", "c", "a"]);      // si quedan pocas, se completa con las más vistas
+  const lista = [yt("a", "A", "x", 3000, 600), yt("b", "B", "x", 80e6, 1.6e6), yt("c", "C", "x", 90e3, 9e3), yt("d", "D", "x", 60e6, 1.8e6)];
+  assert.deepEqual(L.radioRank(lista).map(c => c.y), ["d", "b"]);   // d: 3 % de 60 M le gana a b: 2 % de 80 M; bajo el umbral no entran ni se completan con otras
 });
 
 test("radio: la cola quita versiones, mismo tema, lo ya escuchado y limita por cantante", () => {
@@ -421,15 +420,57 @@ test("radio: la cola quita versiones, mismo tema, lo ya escuchado y limita por c
   const sin = L.radioBuild(seed, base, {skip: c => c.y === "o1"});
   assert.ok(!sin.some(c => c.y === "o1"));
   // tope de cantantes: 3 por cada otro; 8 del mismo (se completa sin topes si queda corta)
-  const muchas = Array.from({length: 40}, (_, i) => yt("m" + String(i).padStart(8, "0"), "Tema" + i + " - Otro " + i, "Mismo Canal", 2e6 + i, 4e4));
+  const muchas = Array.from({length: 40}, (_, i) => yt("m" + String(i).padStart(8, "0"), "Tema" + i + " - Otro " + i, "Mismo Canal", 60e6 + i, 1e6));
   assert.equal(L.radioBuild(seed, muchas, {max: 25, otherCap: 3}).length, 25);
-  const mezcla = muchas.slice(0, 10).concat(Array.from({length: 12}, (_, i) => yt("n" + String(i).padStart(8, "0"), "Cancion" + i + " - Dist " + i, "Cantante" + i, 1e6 + i, 2e4)));
+  const mezcla = muchas.slice(0, 10).concat(Array.from({length: 12}, (_, i) => yt("n" + String(i).padStart(8, "0"), "Cancion" + i + " - Dist " + i, "Cantante" + i, 60e6 + i, 1e6)));
   const topes = L.radioBuild(seed, mezcla, {max: 12});
   assert.ok(topes.filter(c => c.a === "Mismo Canal").length <= 3);
   // texto ajeno: la lib no lo toca, pero el título de la radio sale recortado y en una línea
   assert.equal(L.radioTitle({t: "  A\n  B  "}), "Radio · A B");
   assert.ok(L.radioTitle({t: "x".repeat(200)}).length <= 70);
   assert.equal(L.radioTitle({t: "<b>x</b>"}), "Radio · <b>x</b>"); // se muestra con textContent, nunca como HTML
+});
+
+test("radio: solo éxitos comerciales (umbral de vistas, versiones, mezclas largas y vetadas) - h70", () => {
+  const NOW = Date.UTC(2026, 11, 13), dias = n => NOW - n * 86400e3, seed = {t: "Canción semilla", a: "Alguien", k: "s", y: "semillasemi"};
+  const c = (id, t, v, o = {}) => ({...yt(id, t, "Canal " + id, v, v / 80), p: dias(2000), s: 210, ...o});
+  // umbral: un solo lugar (RADIO_HIT_VIEWS); los éxitos viejos entran por vistas, no por fecha
+  assert.equal(L.RADIO_HIT_VIEWS, 50e6);
+  assert.ok(L.radioHit(c("a", "X - Vieja", L.RADIO_HIT_VIEWS, {p: dias(9000)}), NOW));      // un éxito de hace 25 años entra
+  assert.ok(!L.radioHit(c("b", "X - Casi", L.RADIO_HIT_VIEWS - 1), NOW));
+  assert.ok(!L.radioHit(c("c", "X - Sin dato", 0), NOW) && !L.radioHit({}, NOW));
+  // un lanzamiento reciente entra con menos, pero no con poco
+  assert.ok(L.radioHit(c("d", "X - Nueva", L.RADIO_NEW_VIEWS, {p: dias(30)}), NOW));
+  assert.ok(!L.radioHit(c("e", "X - Nueva chica", L.RADIO_NEW_VIEWS - 1, {p: dias(30)}), NOW));
+  assert.ok(!L.radioHit(c("f", "X - No tan nueva", L.RADIO_NEW_VIEWS, {p: dias(400)}), NOW));
+  assert.ok(!L.radioHit(c("g", "X - Fecha futura", L.RADIO_NEW_VIEWS, {p: NOW + 86400e3}), NOW));
+  // subir el listón deja fuera lo que antes pasaba (el umbral manda: la lista sale de él, no de una lista fija)
+  const casi = c("h", "A - Éxito justo", 70e6);
+  assert.deepEqual(L.radioBuild(seed, [casi], {now: NOW}).map(x => x.y), ["h"]);
+  // versiones y mezclas
+  const malas = [
+    c("m1", "Fulano - Tema (Cover)", 900e6), c("m2", "Tema - Karaoke Version", 900e6), c("m3", "Fulano - Tema (Slowed + Reverb)", 900e6),
+    c("m4", "Fulano - Tema (Sped Up)", 900e6), c("m5", "Fulano - Tema (Remix) DJ Nadie", 90e6), c("m6", "Fulano - Tema (Acoustic Version)", 120e6),
+    c("m7", "Los mejores éxitos 2 horas non stop", 900e6), c("m8", "Fulano - Tema largo", 900e6, {s: 1500}), c("m9", "Fulano - Tema en vivo", 900e6),
+    c("m10", "Fulano - Tema nightcore", 900e6), c("m11", "Fulano - Tema (Mashup)", 900e6),
+  ];
+  for (const m of malas) assert.ok(!L.radioPasa(m, NOW), m.t);
+  assert.ok(L.radioPasa(c("r1", "Pedro Capó, Farruko - Calma (Remix - Official Video)", 3.2e9), NOW));   // la versión que es el éxito
+  assert.ok(L.radioPasa(c("r2", "Fulano - Tema (Official Video)", 900e6), NOW));
+  assert.equal(L.radioBuild(seed, malas.concat(c("r3", "Mengano - Éxito real", 400e6)), {now: NOW}).map(x => x.y).join(), "r3");
+  // vetadas: «Pokito» no sale aunque sea un éxito reciente con muchas vistas, en ninguna de sus subidas; las demás de ese artista sí
+  const pk = [c("p1", "Daddy Yankee and Diljit Dosanjh - POKITO (Official Music Video)", 66e6, {p: dias(30)}), c("p2", "POKITO | Daddy Yankee - Topic", 90e6), c("p3", "Daddy Yankee - Gasolina (Video Oficial)", 1.3e9)];
+  assert.ok(L.radioNever(pk[0]) && L.radioNever(pk[1]) && !L.radioNever(pk[2]));
+  assert.deepEqual(L.radioBuild(seed, pk, {now: NOW}).map(x => x.y), ["p3"]);
+  assert.deepEqual(L.radioPick(seed, pk).map(x => x.y), ["p3"]);               // también la usa el «seguir con parecidas»
+  // sin completar con desconocidas: si nada pasa, la lista queda vacía
+  assert.deepEqual(L.radioBuild(seed, [c("z1", "Nadie - Poco oída", 3e6), c("z2", "Otro - Menos", 9e5)], {now: NOW}), []);
+  // radioCand: la fecha y la duración de YouTube llegan a la candidata (y a la caché)
+  const it = {id: "abc", snippet: {title: "A &amp; B", channelTitle: "Canal", publishedAt: "2026-10-30T00:00:00Z"}, contentDetails: {duration: "PT4M8S"}, statistics: {viewCount: "66701345", likeCount: "736154"}};
+  const cand = L.radioCand(it, x => x.replace("&amp;", "&"));
+  assert.deepEqual([cand.t, cand.vistas, cand.likes, cand.s, cand.p, cand.k], ["A & B", 66701345, 736154, 248, Date.parse("2026-10-30T00:00:00Z"), "yt:abc"]);
+  const back = L.radioCacheGet(L.radioCachePut("", "v:1", [cand], NOW), "v:1", NOW)[0];
+  assert.deepEqual([back.p, back.s], [cand.p, cand.s]);
 });
 
 test("radio: consultas del cantante y del género", () => {

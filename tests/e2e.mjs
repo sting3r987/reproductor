@@ -146,6 +146,25 @@ try {
     }
   });
 
+  await step("Versiones: con toque en el celular se abren, se ven las otras y se cambia el video de la canción", async () => {
+    const ctx = await browser.newContext({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true});
+    const { page } = await openAs("a@test.com", "", ctx); await ready(page);
+    await ctx.route(/googleapis\.com\/youtube\/v3\/search/, r => r.fulfill({contentType: "application/json", body: JSON.stringify({items: [1, 2, 3].map(n => ({id: {videoId: "ver000000" + n}, snippet: {title: "Artista 1 - Canción 1 (versión " + n + ")", channelTitle: "Canal " + n}}))})}));
+    await ctx.route(/googleapis\.com\/youtube\/v3\/videos/, r => r.fulfill({contentType: "application/json", body: JSON.stringify({items: [1, 2, 3].map(n => ({id: "ver000000" + n, snippet: {title: "Artista 1 - Canción 1 (versión " + n + ")", channelTitle: "Canal " + n}, contentDetails: {duration: "PT3M30S"}, topicDetails: {topicCategories: ["https://en.wikipedia.org/wiki/Music"]}, statistics: {viewCount: "1000000"}}))})}));
+    await page.waitForSelector("#list .row");
+    await page.locator("#list .row .play").first().tap();
+    await until("suena la primera", () => page.evaluate(() => window.__npt.queue[window.__npt.cur]?.k));
+    const k = await page.evaluate(() => window.__npt.queue[window.__npt.cur].k);
+    await page.locator("#alt").tap();
+    await page.waitForSelector("#ytbox [data-rep]", {timeout: 10000});
+    assert.ok(await page.locator("#ytbox [data-rep]").count() >= 1, "no salieron otras versiones");
+    await page.locator("#ytbox .play").first().tap(); // escuchar una versión
+    await until("la versión suena", () => page.evaluate(() => /Versiones de/.test(document.getElementById("pos").textContent)));
+    await page.locator("#ytbox [data-rep]").first().tap(); // usar esa versión
+    await until("la canción usa el video nuevo", () => page.evaluate(k => { const n = window.__npt, c = n.CAT.all.find(x => x.k === k); return c && /^ver000000/.test(c.y); }, k));
+    await ctx.close();
+  });
+
   await step("aleatorio: al volver a abrir no repite nada hasta dar la vuelta (aunque se salten y pasen horas)", async () => {
     const { ctx, page } = await openAs("a@test.com"); await ready(page);
     const lista = Array.from({length: 8}, (_, i) => ({t: "Vuelta " + i, a: "Cantante " + i, k: "vuelta-" + i, y: "vuelta0000" + i}));

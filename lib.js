@@ -310,7 +310,7 @@ export function plFilter(songs, q){
 export const VUELTA_MAX = 3000;
 export function vueltaMark(vuelta, k, grupos, now){
   const v = {...vuelta, [k]: now};
-  if (grupos.length > 1 && grupos.every(g => g.some(j => v[j]))){
+  if (grupos.length > 1 && grupos.every(g => [...g].some(j => v[j]))){ // g puede ser un Set (twinKeys da Sets): con .some a secas, una canción con dos copias rompía el cambio de canción
     for (const g of grupos) for (const j of g) if (j !== k) delete v[j];
   }
   const ks = Object.keys(v);

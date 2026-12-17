@@ -301,6 +301,7 @@ test("la vuelta: no se olvida nada hasta que sonaron todas; la última abre otra
   let v = L.vueltaMark({}, "a", g, 1);
   v = L.vueltaMark(v, "b2", g, 2);          // una copia cuenta como la canción
   assert.deepEqual(v, {a: 1, b2: 2});
+  assert.doesNotThrow(() => L.vueltaMark({}, "a", [new Set(["a", "a2"]), new Set(["b"])], 1)); // las copias vienen como Set (twinKeys)
   v = L.vueltaMark({...v, x: 9}, "c", g, 3); // era la última: vuelta nueva, sin tocar las de otras listas
   assert.deepEqual(v, {c: 3, x: 9});
 });

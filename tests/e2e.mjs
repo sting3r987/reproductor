@@ -133,6 +133,19 @@ try {
     assert.match(r.pos, /de 2$/);
   });
 
+  await step("cambiar de canción: Siguiente, Anterior y tocar otra de la lista funcionan (escritorio y celular)", async () => {
+    for (const [w, h] of [[1280, 800], [390, 780]]){
+      const { ctx, page } = await openAs("a@test.com"); await ready(page); await page.setViewportSize({width: w, height: h});
+      await page.waitForSelector("#list .row");
+      const cur = () => page.evaluate(() => window.__npt.queue[window.__npt.cur]?.k);
+      await page.locator("#list .row").first().click(); const k0 = await until("suena la primera", cur);
+      await page.click("#next"); await until("Siguiente cambia (" + w + ")", async () => (await cur()) !== k0);
+      const k1 = await cur(); await page.click("#prev"); await until("Anterior vuelve (" + w + ")", async () => (await cur()) === k0);
+      await page.locator("#list .row").nth(3).click(); await until("tocar otra de la lista (" + w + ")", async () => { const c = await cur(); return c && c !== k0 && c !== k1; });
+      await ctx.close();
+    }
+  });
+
   await step("aleatorio: al volver a abrir no repite nada hasta dar la vuelta (aunque se salten y pasen horas)", async () => {
     const { ctx, page } = await openAs("a@test.com"); await ready(page);
     const lista = Array.from({length: 8}, (_, i) => ({t: "Vuelta " + i, a: "Cantante " + i, k: "vuelta-" + i, y: "vuelta0000" + i}));
